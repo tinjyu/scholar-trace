@@ -1,0 +1,63 @@
+{% comment %}One run as a conversation. Expects turns (eval_story.transcript).{% endcomment %}
+<ol class="transcript">
+{% for t in turns %}
+  <li class="turn turn-{{ t.role }}{% if t.ok is False %} is-fail{% elif t.ok is True %} is-ok{% endif %} section-anchor" id="turn-{{ t.number }}">
+    <div class="turn-avatar" aria-hidden="true"><svg class="icon"><use href="#i-{{ t.icon }}"/></svg></div>
+    <div class="turn-body">
+      <div class="turn-head">
+        <span class="turn-no tabular">{{ t.number }}</span>
+        <span class="turn-role">{{ t.role_label }}</span>
+        <span class="turn-title">{{ t.title }}</span>
+        {% if t.ts %}<span class="turn-time tabular">{{ t.ts }}</span>{% endif %}
+        <span class="turn-state">{% if t.ok is True %}<span class="badge badge-success">✓ 符合期望</span>{% elif t.ok is False %}<span class="badge badge-danger">✗ 不符合期望</span>{% endif %}</span>
+      </div>
+      {% if t.fails %}<ul class="turn-fails">{% for f in t.fails %}<li><svg class="icon"><use href="#i-x-circle"/></svg><span>{{ f }}</span></li>{% endfor %}</ul>{% endif %}
+      {% if t.collapse %}
+        <div class="clamp" data-clamp>{{ t.text }}</div>
+        <button type="button" class="btn btn-ghost btn-sm" data-unclamp>展开全部</button>
+      {% elif t.text %}<p class="turn-text">{{ t.text }}</p>{% endif %}
+      {% if t.lines %}<dl class="kv turn-kv">{% for k, v in t.lines %}<dt>{{ k }}</dt><dd>{% if k == "用户原话" %}<div class="quote">{{ v }}</div>{% else %}{{ v }}{% endif %}</dd>{% endfor %}</dl>{% endif %}
+      {% if t.activities %}
+      <div class="ac-list">
+        {% for a in t.activities %}
+        <div class="ac{% if a.extra %} is-extra{% endif %}">
+          <div class="ac-head"><span class="ac-num">工作 {{ a.number }}</span><strong>{{ a.summary }}</strong>
+            {% if a.aligned_to %}<span class="subtle ac-align">→ 对应期望的{{ a.aligned_to }}</span>{% elif a.extra %}<span class="badge badge-warning">多拆出来的，不会被确认</span>{% endif %}</div>
+          <dl class="ac-kv">
+            <dt>类别</dt><dd>{{ a.work_type }} {% include "presentation/_eval_mark.html" with v=a.marks.work_type %}</dd>
+            <dt>匹配状态</dt><dd><span class="badge status-{{ a.mapping_status }}">{{ a.mapping_status_label }}</span> {% include "presentation/_eval_mark.html" with v=a.marks.mapping_status %}</dd>
+            <dt>引用条款</dt><dd class="rule-chips">{% for r in a.rules %}<span class="rule-chip{% if r.bad %} bad{% elif r.required %} req{% endif %}">{% if r.bad %}✗ {% elif r.required %}✓ {% endif %}{{ r.title }}</span>{% empty %}<span class="subtle">无</span>{% endfor %} {% include "presentation/_eval_mark.html" with v=a.marks.rules %}</dd>
+            <dt>理由</dt><dd>{{ a.reason|default:"-" }}{% if a.marks.mention is not None %} {% include "presentation/_eval_mark.html" with v=a.marks.mention %}{% endif %}</dd>
+            {% if a.scope %}<dt>建议范围</dt><dd>{{ a.scope }}</dd>{% endif %}
+            <dt>核查项</dt><dd>{% if a.review_texts %}<ul>{% for x in a.review_texts %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<span class="subtle">无</span>{% endif %}</dd>
+            {% if a.questions %}<dt>向用户追问</dt><dd><ul>{% for q in a.questions %}<li>{{ q }}</li>{% endfor %}</ul></dd>{% endif %}
+          </dl>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if t.records %}
+      <div class="ac-list">
+        {% for r in t.records %}
+        <div class="ac">
+          <div class="ac-head"><span class="ac-num">记录 {{ forloop.counter }}</span><strong>{{ r.summary }}</strong>
+            <span class="badge review-{{ r.review_status }}">{{ r.review_status_label }} {{ r.checked }}/{{ r.total }}</span></div>
+          <dl class="ac-kv">
+            <dt>类别</dt><dd>{{ r.work_type }} · <span class="badge status-{{ r.mapping_status }}">{{ r.mapping_status_label }}</span></dd>
+            <dt>采用范围</dt><dd>{{ r.scope }} <span class="subtle">（{{ r.extent }}）</span></dd>
+            <dt>条款</dt><dd class="rule-chips">{% for x in r.rules %}<span class="rule-chip">{{ x }}</span>{% empty %}<span class="subtle">无</span>{% endfor %}</dd>
+            {% if r.note %}<dt>备注</dt><dd>{{ r.note }}</dd>{% endif %}
+          </dl>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if t.reply %}<div class="turn-reply"><svg class="icon"><use href="#i-layers"/></svg><span class="subtle">系统：</span>{{ t.reply }}</div>{% endif %}
+      {% if t.export %}<details class="turn-more"><summary>预览导出内容</summary><pre class="export-pre">{{ t.export }}</pre></details>{% endif %}
+      {% if t.raw %}<details class="turn-more"><summary>查看原始 JSON</summary><div class="code-wrap"><pre class="json">{{ t.raw }}</pre></div></details>{% endif %}
+    </div>
+  </li>
+{% empty %}
+  <li class="empty"><p>这次运行没有可显示的对话。</p></li>
+{% endfor %}
+</ol>

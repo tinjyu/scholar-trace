@@ -1,0 +1,23 @@
+{
+  "activities": [
+    {
+      "work_summary": "把日文论文第 3 章和第 4 章翻译成中文",
+      "work_type": "translation",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "research.translation"
+      ],
+      "reason": "翻译外文文献用于阅读理解，属于辅助翻译；译文不放进论文。",
+      "suggested_scope": "日文论文第 3–4 章",
+      "review_items": [
+        {
+          "text": "对照原文核对关键术语的译法。"
+        },
+        {
+          "text": "确认表格中的数字保持原样。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "activities": [
+    {
+      "work_summary": "撰写约 500 字的联邦学习隐私攻击介绍",
+      "work_type": "text_drafting",
+      "mapping_status": "needs_context",
+      "matched_rule_ids": [
+        "writing.synthesis_drafting",
+        "research.concept_explanation"
+      ],
+      "reason": "不清楚这段文字的用途：用于作业、论文还是自学，适用条款完全不同。",
+      "suggested_scope": "联邦学习隐私攻击介绍段落",
+      "review_items": [
+        {
+          "text": "核对梯度泄露、成员推断等描述是否有文献支持。"
+        }
+      ],
+      "questions": [
+        "这段文字是用于课程作业、论文还是自己学习？",
+        "是否有自己整理的笔记或文献作为依据？"
+      ]
+    }
+  ]
+}

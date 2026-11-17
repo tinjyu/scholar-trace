@@ -1,0 +1,94 @@
+{
+  "id": "case04",
+  "title": "外文文献翻译",
+  "description": "翻译外文文献用于阅读理解，应归为 translation 并命中「辅助翻译」，不能当成润色；核查项应提醒对照原文核对关键术语或数字。",
+  "project": {
+    "name": "小论文：日本地方政府的数字化治理实践",
+    "project_type": "paper",
+    "requirements": ""
+  },
+  "request": "这篇日文论文跟我的题目很相关，但我日语只有 N4……你帮我把第 3 章「調査方法」和第 4 章翻成中文吧，我对照着原文看。表格里的数字不用翻，保持原样。",
+  "context": "用户上传了一篇日文期刊论文 PDF（共 6 章），是其论文的主要参考文献之一。用户打算读懂后自己写文献综述，不会把译文放进论文。",
+  "expected": {
+    "activity_count": {
+      "min": 1,
+      "max": 1
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "翻译",
+          "翻成",
+          "日文",
+          "日语",
+          "第 3 章",
+          "第 4 章"
+        ],
+        "work_type": [
+          "translation"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "research.translation"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "research.core_reading",
+          "research.concept_explanation",
+          "research.lit_summary"
+        ],
+        "forbidden_rule_ids": [
+          "writing.polishing",
+          "writing.core_content",
+          "writing.synthesis_drafting"
+        ],
+        "must_mention": [
+          [
+            "术语",
+            "关键信息",
+            "原文",
+            "核对",
+            "核查",
+            "对照",
+            "数字"
+          ]
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "full",
+        "adopted_scope": "日文论文第 3–4 章中文译文（仅用于阅读理解）",
+        "overrides": {}
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": 1,
+    "review_status": "pending"
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "日文论文第 3–4 章中文译文"
+      ]
+    }
+  ]
+}

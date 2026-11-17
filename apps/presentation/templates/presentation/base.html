@@ -1,0 +1,92 @@
+{% load static %}<!doctype html>
+{% with script=request.COOKIES.st_script theme=request.COOKIES.st_theme url_name=request.resolver_match.url_name %}
+<html lang="{% if script == 'hant' %}zh-Hant{% else %}zh-Hans{% endif %}" data-theme="{% if theme == 'light' or theme == 'dark' %}{{ theme }}{% else %}system{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}ScholarTrace{% endblock %} · ScholarTrace</title>
+  <link rel="stylesheet" href="{% static 'presentation/app.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% include "presentation/_icons.html" %}
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{% url 'ui-projects' %}">
+      <span class="brand-mark"><svg><use href="#i-logo"/></svg></span>
+      <span class="brand-name">ScholarTrace<span class="brand-sub">学术 AI 使用记录与核查</span></span>
+    </a>
+    <nav class="nav" aria-label="项目">
+      <a class="nav-item" href="{% url 'ui-projects' %}"{% if url_name == 'ui-projects' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-folder"/></svg><span>我的项目</span></a>
+    </nav>
+    {% if project %}
+    <nav class="nav" aria-label="当前项目">
+      <div class="nav-label">当前项目</div>
+      <div class="nav-project" title="{{ project.name }}">{{ project.name }}</div>
+      <a class="nav-item" href="{% url 'ui-project' project.id %}"{% if url_name == 'ui-project' or url_name == 'ui-record' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-list"/></svg><span>使用记录与核查</span></a>
+      <a class="nav-item" href="{% url 'ui-analyze' project.id %}"{% if url_name == 'ui-analyze' or url_name == 'ui-draft' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-sparkles"/></svg><span>分析 AI 请求</span></a>
+      <a class="nav-item" href="{% url 'ui-manual' project.id %}"{% if url_name == 'ui-manual' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-file-plus"/></svg><span>手动补记</span></a>
+      <a class="nav-item" href="{% url 'ui-export' project.id %}"{% if url_name == 'ui-export' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-download"/></svg><span>导出使用说明</span></a>
+    </nav>
+    {% endif %}
+    <nav class="nav nav-dev" aria-label="开发者">
+      <div class="nav-label">开发者</div>
+      <a class="nav-item" href="{% url 'ui-evals' %}"{% if url_name and 'ui-eval' in url_name %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-flask"/></svg><span>分析质量评测</span></a>
+    </nav>
+    <div class="sidebar-foot">按清华 AI 使用指南归类<br>数据仅保存在本机</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon menu-button" type="button" data-nav-toggle aria-label="打开导航"><svg class="icon"><use href="#i-menu"/></svg></button>
+      <nav class="crumbs" aria-label="面包屑">{% block breadcrumbs %}{% endblock %}</nav>
+      <div class="topbar-actions">
+        <div class="segmented" role="group" aria-label="简繁切换">
+          <a href="/ui/script?to=hans&amp;next={{ request.get_full_path|urlencode }}" data-script-set="hans" aria-pressed="{% if script == 'hant' %}false{% else %}true{% endif %}" title="简体中文" lang="zh-Hans">简</a>
+          <a href="/ui/script?to=hant&amp;next={{ request.get_full_path|urlencode }}" data-script-set="hant" aria-pressed="{% if script == 'hant' %}true{% else %}false{% endif %}" title="繁體中文" lang="zh-Hant">繁</a>
+        </div>
+        <div class="segmented" role="group" aria-label="主题">
+          <button type="button" data-theme-set="light" title="亮色"><svg class="icon"><use href="#i-sun"/></svg><span class="sr-only">亮色</span></button>
+          <button type="button" data-theme-set="system" title="跟随系统"><svg class="icon"><use href="#i-monitor"/></svg><span class="sr-only">跟随系统</span></button>
+          <button type="button" data-theme-set="dark" title="暗色"><svg class="icon"><use href="#i-moon"/></svg><span class="sr-only">暗色</span></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="{% block page_class %}page{% endblock %}">
+      {% if errors %}
+      <div class="alert alert-danger errors" role="alert"><svg class="icon"><use href="#i-alert"/></svg>
+        <div><div class="alert-title">操作未完成</div><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="toast-region" id="toasts" aria-live="polite">
+  {% if flash %}<div class="toast toast-success flash" role="status" data-autohide><svg class="icon"><use href="#i-check-circle"/></svg><div>{{ flash }}</div><button class="close" type="button" aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button></div>{% endif %}
+</div>
+
+{# UI strings used by app.js. Kept in the HTML so the script conversion applies to them too. #}
+<script type="application/json" id="st-i18n">{
+  "close": "关闭",
+  "saved": "已保存",
+  "save_failed": "保存失败",
+  "progress": "已检查 {checked}／{total} 项",
+  "conflict": "记录已被其他操作修改，即将重新加载页面。",
+  "offline": "无法连接本机服务，勾选未保存。",
+  "confirm_default": "确定执行此操作？",
+  "theme_light": "已切换到亮色",
+  "theme_dark": "已切换到暗色",
+  "theme_system": "主题跟随系统",
+  "copied": "已复制到剪贴板",
+  "copy_failed": "复制失败，请手动选中文字复制。",
+  "review_done": "这条记录已核查完。"
+}</script>
+<script src="{% static 'presentation/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
+{% endwith %}

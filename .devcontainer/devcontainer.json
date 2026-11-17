@@ -1,0 +1,36 @@
+// GitHub Codespaces / Dev Containers: PostgreSQL 16 + Python, migrations applied,
+// ScholarTrace served on port 8000 and opened in the browser.
+// LLM settings come from Codespaces secrets named SCHOLAR_TRACE_LLM_*.
+{
+  "name": "ScholarTrace",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "runServices": ["app", "db"],
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "shutdownAction": "stopCompose",
+
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postAttachCommand": "python manage.py runserver 0.0.0.0:8000",
+
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "ScholarTrace", "onAutoForward": "openBrowser" }
+  },
+
+  "secrets": {
+    "SCHOLAR_TRACE_LLM_BASE_URL": {
+      "description": "OpenAI-compatible API base URL, e.g. https://api.deepseek.com/v1 (optional; without the three LLM secrets everything except model analysis still works)"
+    },
+    "SCHOLAR_TRACE_LLM_API_KEY": {
+      "description": "API key for that endpoint"
+    },
+    "SCHOLAR_TRACE_LLM_MODEL": {
+      "description": "Model name, e.g. deepseek-chat"
+    }
+  },
+
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md"] },
+    "vscode": { "extensions": ["ms-python.python"] }
+  }
+}

@@ -1,0 +1,71 @@
+{% extends "presentation/base.html" %}
+{% block title %}项目{% endblock %}
+{% block breadcrumbs %}<span aria-current="page">项目</span>{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <h1>我的项目</h1>
+    <p class="page-desc">用 AI 帮忙写作业或论文后，在这里整理 AI 做了什么、逐项检查，最后生成一份可以直接附在作业后面的 AI 使用说明。每份作业或论文建一个项目。</p>
+  </div>
+</div>
+
+<ol class="flow" aria-label="使用流程">
+  <li><strong>分析</strong><span>粘贴你发给 AI 的请求，系统拆出 AI 做的每件事，并对照清华 AI 使用指南归类。</span></li>
+  <li><strong>确认</strong><span>勾选你实际用了哪些，写清采用范围。</span></li>
+  <li><strong>核查</strong><span>按清单逐项检查 AI 的产出，勾选即保存。</span></li>
+  <li><strong>导出</strong><span>生成 AI 使用说明，复制或下载后随作业提交。</span></li>
+</ol>
+
+<div class="split">
+  <section>
+    {% if projects %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>名称</th><th>类别</th><th>使用记录</th><th>核查</th><th>创建时间</th><th><span class="sr-only">打开</span></th></tr></thead>
+        <tbody>
+        {% for p in projects %}
+          <tr data-href="{% url 'ui-project' p.id %}">
+            <td><a class="primary" href="{% url 'ui-project' p.id %}">{{ p.name }}</a>
+              {% if p.description %}<div class="subtle">{{ p.description|truncatechars:60 }}</div>{% endif %}</td>
+            <td><span class="badge">{{ p.get_project_type_display }}</span></td>
+            <td class="tabular nowrap">{{ p.record_count }} 条</td>
+            <td class="nowrap">{% if not p.record_count %}<span class="subtle">还没有记录</span>{% elif p.open_count %}<span class="badge review-in_progress">{{ p.open_count }} 条待核查</span>{% else %}<span class="badge review-completed">已全部核查</span>{% endif %}</td>
+            <td class="subtle tabular nowrap">{{ p.created_at|date:"Y-m-d H:i" }}</td>
+            <td class="row-go"><svg class="icon"><use href="#i-chevron-right"/></svg></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="empty">
+        <div class="empty-icon"><svg class="icon icon-xl"><use href="#i-folder"/></svg></div>
+        <h3>还没有项目</h3>
+        <p>在右侧填写作业或论文的名称，创建第一个项目。之后每次用 AI 都记在这个项目下。</p>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside>
+    <section class="card" id="new-project">
+      <div class="card-header"><svg class="icon icon-lg"><use href="#i-plus"/></svg><h2>新建项目</h2></div>
+      <form method="post" class="card-body stack">{% csrf_token %}
+        <label class="field"><span class="label">项目名称</span>
+          <input class="input" name="name" id="new-project-name" required maxlength="200" value="{{ form.name|default:'' }}" placeholder="例如：多模态检索论文"></label>
+        <label class="field"><span class="label">项目类别</span>
+          <select class="select" name="project_type">{% for value, label in project_type_choices %}
+            <option value="{{ value }}" {% if form.project_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></label>
+        <label class="field"><span class="label">项目说明 <span class="opt">· 可选</span></span>
+          <textarea class="textarea" name="description" rows="2" placeholder="例如：信息检索课程期末论文">{{ form.description|default:'' }}</textarea></label>
+        <label class="field"><span class="label">课程要求或额外限制 <span class="opt">· 可选</span></span>
+          <textarea class="textarea" name="requirements" rows="3" placeholder="例如：本课程禁止使用 AI 撰写结论">{{ form.requirements|default:'' }}</textarea>
+          <span class="help">比指南更严格的要求，分析时会一并参考。</span></label>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">创建项目</button></div>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

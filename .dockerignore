@@ -1,0 +1,15 @@
+.git
+.venv
+.local
+.env
+.env.*
+!.env.example
+data
+__pycache__
+*.py[cod]
+*.log
+*.dump
+.pytest_cache
+.idea
+.vscode
+.devcontainer

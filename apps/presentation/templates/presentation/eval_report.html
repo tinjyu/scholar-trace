@@ -1,0 +1,61 @@
+{% extends "presentation/base.html" %}
+{% load static %}
+{% block title %}评测 {{ info.started_at }}{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-evals' %}">评测</a><a href="{% url 'ui-evals' %}?tab=history">历次评测</a><span aria-current="page">{{ info.started_at }}</span>{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-flask"/></svg> 一次评测</span>
+    <h1>{{ info.started_at }} · {{ info.passed }}/{{ info.runs }} 次运行通过</h1>
+    <div class="row subtle">
+      {% if info.mock %}<span class="badge badge-outline">固定输出（mock）</span>{% else %}<span class="mono">{{ info.model|default:"-" }}</span>{% endif %}
+      <span>·</span><span>每个测例 {{ info.repeat }} 次</span>
+    </div>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-secondary" data-copy-link=""><svg class="icon"><use href="#i-external"/></svg> 复制链接</button>
+  </div>
+</div>
+
+<div class="overview card">
+  <div class="ov-main">
+    <div class="ov-label">和上一次比</div>
+    {% if delta %}
+    <div class="ov-score">{% if delta.diff is not None %}<span class="tabular">{% if delta.diff > 0 %}+{{ delta.diff }}{% elif delta.diff < 0 %}{{ delta.diff }}{% else %}±0{% endif %}</span> <span class="ov-unit">次通过</span>{% else %}<span class="tabular">{% if delta.rate_diff > 0 %}+{% endif %}{{ delta.rate_diff }}%</span> <span class="ov-unit">通过率</span>{% endif %}</div>
+    {% else %}<div class="ov-score"><span class="ov-unit">没有可对比的上一次</span></div>{% endif %}
+  </div>
+  {% if delta %}
+  <dl class="ov-meta">
+    <div><dt>上一次</dt><dd><a class="tabular" href="{% url 'ui-eval-report' previous %}">{{ delta.previous }}</a></dd></div>
+    <div><dt>新失败</dt><dd>{% for c in delta.new_fail %}<span class="chg down">{{ c.title }}</span>{% empty %}<span class="subtle">无</span>{% endfor %}</dd></div>
+    <div><dt>新修好</dt><dd>{% for c in delta.fixed %}<span class="chg up">{{ c.title }}</span>{% empty %}<span class="subtle">无</span>{% endfor %}</dd></div>
+  </dl>
+  {% endif %}
+</div>
+
+<div class="section-title"><h2>各测例结果</h2><span class="subtle">未通过的排在前面 · 点一行看它的对话，点 #1 #2 … 看某一次</span></div>
+<div class="list-card card">
+{% for r in rows %}
+  <div class="list-row linked{% if not r.ok %} is-failing{% endif %}">
+    <span class="result-badge {% if r.ok %}ok{% elif r.passed %}partial{% else %}fail{% endif %}">{{ r.passed }}/{{ r.total }}</span>
+    <div class="lr-main">
+      <a class="stretched lr-title" href="{% url 'ui-eval-run' name r.id r.focus_run %}">{{ r.title }}</a>
+      {% if r.reason %}<span class="run-reason">{{ r.reason }}</span>{% endif %}
+    </div>
+    <span class="run-cells">{% for x in r.runs %}<a class="cell-pill {% if x.passed %}cell-pass{% else %}cell-fail{% endif %}" href="{% url 'ui-eval-run' name r.id x.run %}" title="第 {{ x.run }} 次：{% if x.passed %}通过{% else %}未通过{% endif %}，{{ x.seconds }}s">#{{ x.run }}</a>{% endfor %}</span>
+    <svg class="icon lr-arrow"><use href="#i-chevron-right"/></svg>
+  </div>
+{% endfor %}
+</div>
+
+<details class="card" style="margin-top: var(--sp-5)">
+  <summary class="card-header"><h2>汇总指标</h2><span class="aside subtle">开发用</span></summary>
+  <table class="table"><tbody>
+  {% for label, value in metrics %}<tr><td>{{ label }}</td><td class="tabular" style="text-align:right">{{ value }}</td></tr>{% endfor %}
+  </tbody></table>
+</details>
+<div id="eval-i18n" hidden><span data-k="link_copied">链接已复制</span></div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}

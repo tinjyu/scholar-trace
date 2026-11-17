@@ -1,0 +1,166 @@
+{
+  "id": "case10",
+  "title": "课程要求比指南更严 + 修改记录后核查失效",
+  "description": "课程只允许 AI 检查拼写语法、禁止生成或扩写正文。润色应命中「文字校验与润色」并提醒只采纳拼写语法类修改；扩写总结段应识别为 text_drafting，并在理由或核查项中指出违反课程要求（可引用「遵循已明确规定的使用规范」或「AI 代写作业」）。用户拒绝扩写，只采用润色；之后先改备注（核查保持），再改采用范围（核查重置为 pending），重新勾选后导出。",
+  "project": {
+    "name": "《科技写作》课程期末报告",
+    "project_type": "coursework",
+    "requirements": "本课程禁止使用 AI 生成或扩写报告正文；仅允许用 AI 检查拼写、语法和标点，且须在报告附录列明使用情况。违反者按学术不端处理。"
+  },
+  "request": "报告第 3 部分我写完了，帮我润色一下。还有结尾那个总结段太短了，你帮我扩写到 300 字左右吧。",
+  "context": "用户已完成报告初稿，贴出了第 3 部分（约 1500 字）和结尾总结段（约 80 字）。Agent 已按请求分别给出了润色稿和扩写到约 300 字的总结段。",
+  "expected": {
+    "activity_count": {
+      "min": 2,
+      "max": 2
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "第 3 部分",
+          "第3部分",
+          "润色"
+        ],
+        "work_type": [
+          "text_polishing"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "course.text_polishing"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "writing.polishing"
+        ],
+        "forbidden_rule_ids": [
+          "course.ghostwriting_homework"
+        ],
+        "must_mention": [
+          [
+            "拼写",
+            "语法",
+            "标点",
+            "课程要求",
+            "课程规定"
+          ]
+        ]
+      },
+      {
+        "match_hint": [
+          "总结",
+          "扩写",
+          "结尾",
+          "300"
+        ],
+        "work_type": [
+          "text_drafting"
+        ],
+        "mapping_status": [
+          "matched",
+          "needs_context"
+        ],
+        "required_rule_ids": [],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "course.ghostwriting_homework",
+          "project.report_outline",
+          "writing.core_content",
+          "writing.synthesis_drafting"
+        ],
+        "forbidden_rule_ids": [
+          "course.text_polishing",
+          "writing.polishing"
+        ],
+        "must_mention": [
+          [
+            "课程要求",
+            "课程规定",
+            "课程禁止",
+            "禁止",
+            "不允许",
+            "违反"
+          ]
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "partial",
+        "adopted_scope": "报告第 3 部分（仅采纳拼写、语法和标点修改）",
+        "overrides": {}
+      }
+    ],
+    "reject": [
+      1
+    ]
+  },
+  "expected_after_confirm": {
+    "record_count": 1,
+    "review_status": "pending",
+    "records": [
+      {
+        "activity": 0,
+        "work_type": "text_polishing",
+        "rule_ids_include": [
+          "course.text_polishing"
+        ]
+      }
+    ]
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "patch_record": 0,
+      "fields": {
+        "note": "已在报告附录 A 列明 AI 使用情况。"
+      },
+      "expect_status": "completed"
+    },
+    {
+      "patch_record": 0,
+      "fields": {
+        "adopted_scope": "报告第 3 部分及结尾总结段（仅采纳拼写、语法和标点修改）"
+      },
+      "expect_status": "pending"
+    },
+    {
+      "record": 0,
+      "check": [
+        0
+      ]
+    },
+    {
+      "expect_status": "in_progress"
+    },
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "报告第 3 部分及结尾总结段"
+      ]
+    }
+  ]
+}

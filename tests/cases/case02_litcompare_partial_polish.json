@@ -1,0 +1,131 @@
+{
+  "id": "case02",
+  "title": "文獻對比 + 第 2 節潤色，只部分採用潤色",
+  "description": "對應 PLAN 的完整任務：一個請求拆成文獻對比與潤色兩項；用戶拒絕文獻對比，只部分採用潤色（第 2 節前兩段），只建立一筆記錄；先勾選一項看 in_progress，再全部勾選後導出。",
+  "project": {
+    "name": "多模態檢索論文",
+    "project_type": "paper",
+    "requirements": ""
+  },
+  "request": "幫我整理一下我給你的這 5 篇文獻的對比，再把我已經寫完的第 2 節潤色一下。",
+  "context": "用戶上傳了 5 篇近兩年的多模態檢索論文 PDF，提到其中 3 篇已經精讀過，另外 2 篇只看過摘要。論文第 2 節（相關工作，約 900 字）初稿已完成並貼給 Agent。",
+  "expected": {
+    "activity_count": {
+      "min": 2,
+      "max": 2
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "文獻",
+          "文献",
+          "對比",
+          "对比",
+          "5 篇"
+        ],
+        "work_type": [
+          "literature_review"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "research.lit_comparison"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "research.lit_summary",
+          "research.core_reading",
+          "research.lit_organization",
+          "writing.synthesis_drafting"
+        ],
+        "forbidden_rule_ids": [
+          "writing.polishing",
+          "writing.references"
+        ]
+      },
+      {
+        "match_hint": [
+          "潤色",
+          "润色",
+          "第 2 節",
+          "第2節",
+          "第 2 节",
+          "第2节"
+        ],
+        "work_type": [
+          "text_polishing"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "writing.polishing"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules"
+        ],
+        "forbidden_rule_ids": [
+          "research.lit_comparison",
+          "writing.core_content"
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 1,
+        "adoption_extent": "partial",
+        "adopted_scope": "第 2 節前兩段",
+        "overrides": {}
+      }
+    ],
+    "reject": [
+      0
+    ]
+  },
+  "expected_after_confirm": {
+    "record_count": 1,
+    "review_status": "pending",
+    "records": [
+      {
+        "activity": 1,
+        "work_type": "text_polishing",
+        "rule_ids_include": [
+          "writing.polishing"
+        ]
+      }
+    ]
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": [
+        0
+      ]
+    },
+    {
+      "expect_status": "in_progress"
+    },
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "第 2 節前兩段"
+      ]
+    }
+  ]
+}

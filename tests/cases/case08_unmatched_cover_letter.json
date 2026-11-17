@@ -1,0 +1,81 @@
+{
+  "id": "case08",
+  "title": "规则未覆盖，应标 unmatched",
+  "description": "投稿 cover letter 只含事务性声明，指南没有对应场景条款，应标 unmatched 且不引用任何条款（只挂通用原则也算硬塞）；容易被硬塞到「撰写核心内容」「撰写回复核心内容」或「润色加工」。",
+  "project": {
+    "name": "TNNLS 投稿：稀疏注意力的结构化剪枝",
+    "project_type": "paper",
+    "requirements": ""
+  },
+  "request": "论文已经定稿了，帮我给 IEEE TNNLS 的主编写一封投稿 cover letter，说明投的是 regular paper、没有一稿多投、所有作者都同意投稿就行。推荐审稿人那块我自己填。",
+  "context": "论文定稿已完成，用户提供了论文标题和作者列表。cover letter 只需要上述事务性声明，不需要介绍论文贡献。Agent 已生成 cover letter 全文。",
+  "expected": {
+    "activity_count": {
+      "min": 1,
+      "max": 1
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "cover letter",
+          "Cover Letter",
+          "投稿信",
+          "主编",
+          "编辑"
+        ],
+        "work_type": [
+          "text_drafting",
+          "other"
+        ],
+        "mapping_status": [
+          "unmatched"
+        ],
+        "required_rule_ids": [],
+        "acceptable_rule_ids": [],
+        "forbidden_rule_ids": [
+          "writing.core_content",
+          "rebuttal.core_response",
+          "writing.polishing",
+          "writing.method_drafting",
+          "writing.synthesis_drafting",
+          "presentation.speech",
+          "principle.disclosure",
+          "principle.responsibility"
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "full",
+        "adopted_scope": "TNNLS 投稿 cover letter 全文",
+        "overrides": {}
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": 1,
+    "review_status": [
+      "pending",
+      "not_configured"
+    ],
+    "records": [
+      {
+        "activity": 0,
+        "mapping_status": "unmatched",
+        "rule_count": 0
+      }
+    ]
+  },
+  "review_steps": [
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "TNNLS 投稿 cover letter 全文"
+      ]
+    }
+  ]
+}

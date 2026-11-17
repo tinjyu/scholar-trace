@@ -4,11 +4,21 @@ ScholarTrace 在用戶現有的 AI Agent 上增加學術用途分析、使用記
 
 核心資料單位是 `record`：一次請求可能包含多項工作，每項工作形成一筆候選記錄。用戶確認實際採用了哪些工作、採用範圍多大後，系統才建立正式使用記錄。是否已完成人工核查，另外透過勾選狀態保存。
 
-## 實作進度（2026-11-14）
+## 實作進度（2026-11-17）
 
-已建立 Django 項目與存儲 app，實作下述四個 models、對應的初始 migration、資料庫約束和索引，並提供 Windows 本機 PostgreSQL 初始化、啟動、停止、備份及資料庫完整性測試。安裝和操作方式見 [README.md](README.md)。
+已完成可演示的 MVP，打通「分析 → 用戶確認 → 正式入庫 → 頁面勾選核查 → 導出說明」，包括複合任務、部分採用、編輯與手動補記。安裝、啟動與演示方式見 [README.md](README.md)。
 
-本階段完成資料庫基礎。提取模塊、用戶確認服務、跨表業務校驗、重試去重、編輯／核查狀態服務及展示介面仍按以下計畫開發；目前未建立正式學術使用記錄。
+| 部分 | 狀態 |
+| --- | --- |
+| 共用資料模型 | `apps/contracts.py`：`AnalysisResult`、`Activity`、`DraftBatch`、`Confirmation`、`ManualRecordInput`、`RecordPatch`、核查項輸入等 Pydantic 模型 |
+| 存儲模塊 | 四個 models 與 migrations；`repository.py`、`service.py` 實作單一交易確認入庫、重試去重與衝突、手動補記、`expected_version` 鎖定修改、核查失效規則、核查項增刪改與勾選、進度計算、查詢與 Markdown／JSON 導出 |
+| 提取模塊 | `rules/` 收錄清華大學人工智能學院 AI 使用指南條款；`rules.py`、`prompt.py`、`validator.py`、`service.py`（草稿暫存於服務記憶體）、`llm.py`（OpenAI 相容客戶端，配置只從 `SCHOLAR_TRACE_LLM_*` 環境變數或 `.env` 讀取，無預設模型）、`adapter.py`（宿主 Agent 本地工具） |
+| 展示模塊 | 「本地接口草案」的 JSON 接口，另加 `POST /drafts/analyze` 及 Agent 用的項目與分析指令接口；Django Templates 頁面（本地 CSS／JS，可切換簡體／繁體），含記錄狀態、下一步提示和導出預覽 |
+| Agent 接入 | `skills/scholar-trace/SKILL.md` 與 adapter CLI |
+| 測試與評測 | 存儲約束、契約、確認／修改／核查流程（含並發版本衝突）、提取、接口與頁面、主機設定的自動化測試；`tests/cases/` 10 個端到端測例，由 `scripts/run_cases.py`、`eval.sh` 或網頁「分析質量評測」執行，最新報告 10 個測例 × 3 次 30/30 通過 |
+| 運行方式 | Windows `set_up.bat`；Linux／macOS 使用既有 PostgreSQL；`docker compose up` 一鍵啟動 PostgreSQL 16 與網頁；`.devcontainer/` 支援 GitHub Codespaces。容器場景以 `SCHOLAR_TRACE_ALLOW_CONTAINER_HOSTS=1` 明確放行 compose 資料庫主機與 Codespaces 轉發網域，預設行為不變 |
+
+尚未完成：人工標注約 40 條請求的提取品質評估、真人試用、宿主 hook 自動接入；草稿不持久化，服務重啟後未確認的候選需重新提交；沒有登入與多用戶支援。
 
 ## 整體架構
 

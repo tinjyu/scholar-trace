@@ -1,0 +1,25 @@
+{
+  "activities": [
+    {
+      "work_summary": "整理所提供文獻的對比",
+      "work_type": "literature_review",
+      "mapping_status": "matched",
+      "matched_rule_ids": ["test.literature"],
+      "reason": "AI 根據用戶提供的文獻整理對比表。",
+      "suggested_scope": "文獻對比表",
+      "review_items": [{"text": "核對每篇文獻的作者、年份與結論。"}]
+    },
+    {
+      "work_summary": "潤色已完成的論文第 2 節",
+      "work_type": "text_polishing",
+      "mapping_status": "matched",
+      "matched_rule_ids": ["test.polishing"],
+      "reason": "用戶已有初稿，AI 只修改語法和表達。",
+      "suggested_scope": "論文第 2 節",
+      "review_items": [
+        {"text": "逐項審閱修改，確認沒有改變原意。"},
+        {"text": "確認專業術語與其他部分一致。"}
+      ]
+    }
+  ]
+}

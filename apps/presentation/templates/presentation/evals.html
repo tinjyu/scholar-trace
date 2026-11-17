@@ -1,0 +1,157 @@
+{% extends "presentation/base.html" %}
+{% load static %}
+{% block title %}评测{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
+{% block breadcrumbs %}<span aria-current="page">评测</span>{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-flask"/></svg> 评测</span>
+    <h1>模型能不能把请求归对类、引对条款？</h1>
+    <p class="page-desc">每个测例是一次模拟对话：用户提出请求，模型拆分工作并匹配指南条款，模拟用户确认、核查、导出。点开任一测例即可看到完整对话和每一步是否做对。</p>
+  </div>
+  <div class="page-actions">
+    {% if job %}<a class="btn btn-secondary" href="{% url 'ui-eval-progress' %}"><svg class="icon"><use href="#i-clock"/></svg> {% if job.running %}评测进行中 {{ job.done }}/{{ job.total }}{% else %}上次发起的评测{% endif %}</a>{% endif %}
+    <button type="button" class="btn btn-primary" data-dialog-open="new-run"><svg class="icon"><use href="#i-play"/></svg> 发起评测</button>
+  </div>
+</div>
+
+{% if overview %}
+<div class="overview card">
+  <div class="ov-main">
+    <div class="ov-label">最近一次{% if not overview.mock %}真实模型{% endif %}评测</div>
+    <div class="ov-score"><span class="tabular">{{ overview.passed }}/{{ overview.runs }}</span> <span class="ov-unit">次运行通过</span>
+      {% with dl=overview.delta %}{% if dl %}
+        {% if dl.diff is not None %}<span class="badge {% if dl.diff > 0 %}badge-success{% elif dl.diff < 0 %}badge-danger{% endif %}">{% if dl.diff > 0 %}比上次 +{{ dl.diff }}{% elif dl.diff < 0 %}比上次 {{ dl.diff }}{% else %}与上次持平{% endif %}</span>
+        {% else %}<span class="badge {% if dl.rate_diff > 0 %}badge-success{% elif dl.rate_diff < 0 %}badge-danger{% endif %}">通过率比上次 {% if dl.rate_diff > 0 %}+{% endif %}{{ dl.rate_diff }}%</span>{% endif %}
+      {% endif %}{% endwith %}
+    </div>
+  </div>
+  <dl class="ov-meta">
+    <div><dt>模型</dt><dd>{% if overview.mock %}固定输出（mock）{% else %}<span class="mono">{{ overview.model|default:"-" }}</span>{% endif %}</dd></div>
+    <div><dt>时间</dt><dd class="tabular">{{ overview.started_at }}</dd></div>
+    {% if overview.delta.new_fail %}<div><dt>新失败</dt><dd class="text-danger">{% for c in overview.delta.new_fail %}{{ c.title }}{% if not forloop.last %}；{% endif %}{% endfor %}</dd></div>{% endif %}
+    {% if overview.delta.fixed %}<div><dt>新修好</dt><dd class="text-success">{% for c in overview.delta.fixed %}{{ c.title }}{% if not forloop.last %}；{% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl>
+  <a class="btn btn-secondary btn-sm ov-link" href="{% url 'ui-eval-report' overview.name %}">这次评测的全部结果 <svg class="icon"><use href="#i-chevron-right"/></svg></a>
+</div>
+{% endif %}
+
+<div class="tabs" role="tablist">
+  <a role="tab" href="{% url 'ui-evals' %}" {% if tab == "cases" %}aria-selected="true"{% endif %}>测例 <span class="count">{{ case_rows|length }}</span></a>
+  <a role="tab" href="{% url 'ui-evals' %}?tab=history" {% if tab == "history" %}aria-selected="true"{% endif %}>历次评测 <span class="count">{{ history|length }}</span></a>
+</div>
+
+{% if tab == "cases" %}
+<div class="case-cards">
+{% for row in case_rows %}
+  <article class="card case-card linked{% if row.latest and not row.latest.ok %} is-failing{% endif %}">
+    <div class="case-card-top">
+      <h2><a class="stretched" href="{% url 'ui-eval-case' row.id %}">{{ row.desc.title }}</a></h2>
+      {% if row.latest %}<span class="result-badge {% if row.latest.ok %}ok{% elif row.latest.passed %}partial{% else %}fail{% endif %}">{% if row.latest.ok %}<svg class="icon"><use href="#i-check-circle"/></svg> {{ row.latest.passed }}/{{ row.latest.total }} 通过{% else %}<svg class="icon"><use href="#i-x-circle"/></svg> {{ row.latest.passed }}/{{ row.latest.total }} 通过{% endif %}</span>
+      {% else %}<span class="result-badge none">还没跑过</span>{% endif %}
+    </div>
+    <p class="case-hook">{{ row.desc.description|truncatechars:96 }}</p>
+    {% if row.latest and row.latest.reason %}<p class="case-reason"><span>失败原因</span>{{ row.latest.reason }}</p>{% endif %}
+    <div class="case-card-foot">
+      {% if row.trend %}<span class="trend" aria-label="最近 {{ row.trend|length }} 次评测的结果">
+        <span class="trend-label">最近 {{ row.trend|length }} 次</span>
+        {% for t in row.trend %}<a class="trend-sq {{ t.state }}" href="{% url 'ui-eval-run' t.name row.id t.run %}" title="{{ t.started_at }}：{{ t.passed }}/{{ t.total }} 通过"></a>{% endfor %}
+      </span>{% endif %}
+      <span class="go">查看完整对话 <svg class="icon"><use href="#i-chevron-right"/></svg></span>
+    </div>
+  </article>
+{% empty %}
+  <div class="card"><div class="empty"><h3>没有测例</h3><p>tests/cases/ 下没有测例。</p></div></div>
+{% endfor %}
+</div>
+<p class="subtle legend-line"><span class="trend-sq pass"></span> 全部通过 <span class="trend-sq partial"></span> 部分通过 <span class="trend-sq fail"></span> 全部失败 · 小格子从左到右按时间排列，点格子直接打开那次的对话。</p>
+
+{% else %}
+<p class="subtle history-intro">每次评测和它的上一次（同为真实模型或同为 mock）对比：哪些测例新失败了、哪些被修好了。换了模型或改了提示词之后，看这里就知道变好还是变坏。</p>
+<div class="list-card card">
+{% for r in history %}
+  <div class="list-row linked">
+    <div class="lr-main">
+      <a class="stretched tabular lr-title" href="{% url 'ui-eval-report' r.name %}">{{ r.started_at }}</a>
+      <span class="subtle">{% if r.mock %}<span class="badge badge-outline">mock 固定输出</span>{% else %}<span class="mono">{{ r.model|default:"-" }}</span>{% endif %} · 每个测例 {{ r.repeat }} 次</span>
+    </div>
+    <div class="lr-score"><span class="tabular"><strong>{{ r.passed }}/{{ r.runs }}</strong> 通过</span>
+      {% if r.delta %}{% if r.delta.diff is not None %}<span class="delta {% if r.delta.diff > 0 %}up{% elif r.delta.diff < 0 %}down{% endif %}">{% if r.delta.diff > 0 %}+{{ r.delta.diff }}{% elif r.delta.diff < 0 %}{{ r.delta.diff }}{% else %}±0{% endif %}</span>{% endif %}{% endif %}
+    </div>
+    <div class="lr-diff">
+      {% if not r.delta %}<span class="subtle">没有可对比的上一次</span>
+      {% else %}
+        {% for c in r.delta.new_fail %}<span class="chg down"><svg class="icon"><use href="#i-x-circle"/></svg> 新失败：{{ c.title }}</span>{% endfor %}
+        {% for c in r.delta.fixed %}<span class="chg up"><svg class="icon"><use href="#i-check-circle"/></svg> 修好：{{ c.title }}</span>{% endfor %}
+        {% if not r.delta.new_fail and not r.delta.fixed %}<span class="subtle">各测例结果与上一次相同</span>{% endif %}
+      {% endif %}
+    </div>
+    <svg class="icon lr-arrow"><use href="#i-chevron-right"/></svg>
+  </div>
+{% empty %}
+  <div class="empty"><div class="empty-icon"><svg class="icon icon-xl"><use href="#i-flask"/></svg></div><h3>还没有评测</h3><p>点右上角「发起评测」，完成后结果会出现在这里。</p></div>
+{% endfor %}
+{% for n in broken_reports %}<div class="list-row"><span class="mono subtle">{{ n }}</span> <span class="badge badge-danger">无法读取</span></div>{% endfor %}
+</div>
+{% endif %}
+
+<dialog class="eval-dialog" id="new-run"{% if errors %} data-open="1"{% endif %} aria-labelledby="new-run-title">
+  <form method="post" action="{% url 'ui-eval-progress' %}" id="eval-form">{% csrf_token %}
+    <div class="dialog-head"><h2 id="new-run-title">发起评测</h2>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" data-dialog-close aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <div class="dialog-body stack">
+      {% if errors %}<div class="alert alert-danger"><svg class="icon"><use href="#i-x-circle"/></svg><div>{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div></div>{% endif %}
+      {% if job and job.running %}<div class="alert"><svg class="icon"><use href="#i-clock"/></svg><div>已有评测在执行（{{ job.done }}/{{ job.total }}），完成后才能发起新的。</div></div>{% endif %}
+      <fieldset>
+        <div class="fieldset-head"><legend>测例 <span class="subtle" id="eval-picked">已选 {{ form.cases|length }}/{{ cases|length }}</span></legend>
+          <span class="pick-tools">
+            <button type="button" class="btn btn-ghost btn-sm" data-pick="all">全选</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-pick="none">全不选</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-pick="invert">反选</button>
+          </span></div>
+        <div class="case-grid">
+          {% for c in cases %}<label class="case-opt" title="{{ c.short }}"><input type="checkbox" name="cases" value="{{ c.id }}" {% if c.id in form.cases %}checked{% endif %}><span class="ctitle">{{ c.short }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <div class="form-grid">
+        <div class="field">
+          <span class="label">模型</span>
+          <div class="choice" role="radiogroup" aria-label="模型">
+            <label><input type="radio" name="mode" value="real" {% if not form.mock %}checked{% endif %}>真实模型</label>
+            <label><input type="radio" name="mode" value="mock" {% if form.mock %}checked{% endif %}>固定输出（mock）</label>
+          </div>
+          <span class="help">固定输出不调用模型，几秒跑完，用来检查流程本身。</span>
+        </div>
+        <label class="field">
+          <span class="label">每个测例跑几次</span>
+          <input class="input num-input" type="number" name="repeat" min="1" max="{{ max_repeat }}" value="{{ form.repeat }}" required>
+          <span class="help">1–{{ max_repeat }}，多跑几次看结果稳不稳定</span>
+        </label>
+        <label class="field">
+          <span class="label">同时运行数</span>
+          <input class="input num-input" type="number" name="concurrency" min="1" max="{{ max_concurrency }}" value="{{ form.concurrency }}" required>
+          <span class="help">1–{{ max_concurrency }}</span>
+        </label>
+      </div>
+      {% if llm_problem %}
+      <div class="alert alert-warning" id="eval-real-warning"{% if form.mock %} hidden{% endif %}><svg class="icon"><use href="#i-alert"/></svg>
+        <div><div class="alert-title">缺少 LLM 配置，不能使用真实模型</div>{{ llm_problem }}</div></div>
+      {% endif %}
+    </div>
+    <div class="dialog-foot form-foot">
+      <span class="subtle tabular" id="eval-form-summary"></span>
+      <button type="button" class="btn btn-secondary" data-dialog-close>取消</button>
+      <button type="submit" class="btn btn-primary"{% if job and job.running %} disabled data-locked="1" title="已有评测在执行"{% endif %}><svg class="icon"><use href="#i-play"/></svg> 开始评测</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="eval-i18n" hidden>
+  <span data-k="picked">已选 {n}/{total}</span>
+  <span data-k="summary">共 {total} 次运行（{n} 个测例 × {r} 次）</span>
+  <span data-k="none_picked">请至少选择一个测例</span>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}

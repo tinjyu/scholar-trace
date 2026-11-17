@@ -1,0 +1,18 @@
+{
+  "activities": [
+    {
+      "work_summary": "撰写投 IEEE TNNLS 的 cover letter",
+      "work_type": "text_drafting",
+      "mapping_status": "unmatched",
+      "matched_rule_ids": [],
+      "reason": "cover letter 只含事务性声明，指南没有对应场景条款。",
+      "suggested_scope": "cover letter 全文",
+      "review_items": [
+        {
+          "text": "核对期刊名称、文章类型与作者信息。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

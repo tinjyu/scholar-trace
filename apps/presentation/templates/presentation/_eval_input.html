@@ -1,0 +1,10 @@
+{% comment %}Input of one case, from case_describe. Expects d (describe_case).{% endcomment %}
+<dl class="kv case-kv">
+  <dt>项目</dt><dd>{{ d.input.project_name }} <span class="badge">{{ d.input.project_type }}</span></dd>
+  {% if d.input.project_description %}<dt>项目说明</dt><dd>{{ d.input.project_description }}</dd>{% endif %}
+  <dt>课程或导师要求</dt><dd>{% if d.input.requirements %}<div class="quote">{{ d.input.requirements }}</div>{% else %}<span class="subtle">无</span>{% endif %}</dd>
+  <dt>用户请求</dt><dd><div class="quote">{{ d.input.request }}</div></dd>
+  <dt>背景</dt><dd>{% if d.input.context %}<div class="quote case-context">{{ d.input.context }}</div>{% else %}<span class="subtle">无</span>{% endif %}</dd>
+  {% for line in d.input.extra %}<dt>其他</dt><dd>{{ line }}</dd>{% endfor %}
+  {% for line in d.extra %}<dt>其他</dt><dd>{{ line }}</dd>{% endfor %}
+</dl>

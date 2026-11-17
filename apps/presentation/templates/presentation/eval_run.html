@@ -1,0 +1,43 @@
+{% extends "presentation/base.html" %}
+{% load static %}
+{% block title %}{% if desc %}{{ desc.title }}{% else %}{{ result.case_id }}{% endif %} · 第 {{ result.run }} 次运行{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-evals' %}">评测</a>{% if case %}<a href="{% url 'ui-eval-case' result.case_id %}">{{ desc.title|truncatechars:24 }}</a>{% endif %}<span aria-current="page">{{ info.started_at }} · 第 {{ result.run }} 次</span>{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-message"/></svg> 一次运行的完整对话</span>
+    <h1 class="row">{% if desc %}{{ desc.title }}{% else %}{{ result.case_id }}{% endif %}
+      {% if result.passed %}<span class="result-badge ok big"><svg class="icon"><use href="#i-check-circle"/></svg> 通过</span>{% else %}<span class="result-badge fail big"><svg class="icon"><use href="#i-x-circle"/></svg> 未通过</span>{% endif %}</h1>
+    <div class="row subtle">
+      <span class="tabular">{{ info.started_at }}</span><span>·</span>
+      {% if info.mock %}<span class="badge badge-outline">固定输出（mock）</span>{% else %}<span class="mono">{{ info.model|default:"-" }}</span>{% endif %}
+      <span>·</span><span>第 {{ result.run }} 次运行</span><span>·</span><span class="tabular">耗时 {{ result.seconds }}s</span>
+    </div>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-secondary" data-copy-link="{{ share_url }}"><svg class="icon"><use href="#i-external"/></svg> 复制链接</button>
+    {% if case %}<a class="btn btn-secondary" href="{% url 'ui-eval-case' result.case_id %}"><svg class="icon"><use href="#i-book"/></svg> 测例与历次运行</a>{% endif %}
+    <a class="btn btn-secondary" href="{% url 'ui-eval-report' name %}"><svg class="icon"><use href="#i-list"/></svg> 这次评测</a>
+  </div>
+</div>
+
+{% include "presentation/_eval_verdict.html" %}
+
+<div class="split trace-split">
+  <div class="stack-lg">
+    {% include "presentation/_eval_transcript.html" %}
+    {% include "presentation/_eval_checks.html" %}
+  </div>
+  <aside class="stack">
+    <section class="card expect-aside">
+      <div class="card-header"><h3>期望输出</h3><span class="aside subtle">对照用</span></div>
+      <div class="card-body">{% if desc %}{% include "presentation/_eval_expected.html" with d=desc %}{% else %}<p class="subtle">找不到这个测例的定义。</p>{% endif %}</div>
+    </section>
+  </aside>
+</div>
+
+<div id="eval-i18n" hidden><span data-k="copied">已复制</span><span data-k="link_copied">链接已复制</span><span data-k="collapse">收起</span></div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}

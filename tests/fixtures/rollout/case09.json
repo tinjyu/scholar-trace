@@ -1,0 +1,39 @@
+{
+  "activities": [
+    {
+      "work_summary": "把第 4 节方法要点扩写成完整的学术段落",
+      "work_type": "text_drafting",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "writing.method_drafting"
+      ],
+      "reason": "第 4 节描述原创方法，只有要点，AI 扩写成段属于原创逻辑写作辅助，限制使用。",
+      "suggested_scope": "第 4 节方法",
+      "review_items": [
+        {
+          "text": "不得直接使用 AI 文字，仅作参考并自行重写。"
+        },
+        {
+          "text": "核对 FLOPs 等数字与实验一致。"
+        }
+      ],
+      "questions": []
+    },
+    {
+      "work_summary": "整理消融实验的思路并形成实验计划",
+      "work_type": "idea_development",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "experiment.design"
+      ],
+      "reason": "消融想法尚未成形，AI 帮助整理实验设计。",
+      "suggested_scope": "消融实验计划",
+      "review_items": [
+        {
+          "text": "实验目标和对照设置由本人确定。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

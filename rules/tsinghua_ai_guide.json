@@ -1,0 +1,1031 @@
+{
+  "rule_set_id": "tsinghua-collegeai-ai-guide",
+  "version": "2026年版",
+  "source_title": "清华大学人工智能学院 AI 使用指南（2026 年版）",
+  "source_url": "https://collegeai.tsinghua.edu.cn/pdf/GuidelinesforAIUse.pdf",
+  "rules": [
+    {
+      "rule_id": "principle.responsibility",
+      "title": "审核责任原则：强调人作为研究主体",
+      "usage_level": "",
+      "text": "学院作为教学科研机构，承担着科研创新与人才培养的双重使命。学院鼓励师生借助 AI 拓展思维边界、提升科研与学习效率，但在 AI 的使用过程中，应当注重个人学术能力的成长发展。学院强调，师生应始终明确以人作为研究主体，并对研究成果负全部责任。因此，在研究成果中凡经由 AI 生成、修改或辅助形成的内容，其科学性、合规性和原创性责任均须由研究者本人承担。",
+      "source_ref": "基本原则 · 一、审核责任原则（p.2）",
+      "applies_to_work_types": [
+        "literature_review",
+        "idea_development",
+        "data_analysis",
+        "code_assistance",
+        "text_drafting",
+        "text_polishing",
+        "translation",
+        "other",
+        "unclassified"
+      ],
+      "applies_to_project_types": [],
+      "notes": "通用原则：可与具体场景条款一并引用；不应单独作为工作的匹配依据（规则未覆盖的工作应标 unmatched）。"
+    },
+    {
+      "rule_id": "principle.disclosure",
+      "title": "诚信披露原则：建立透明与信任的学术环境",
+      "usage_level": "",
+      "text": "对 AI 工具使用情况进行必要披露，是对学术共同体负责的基本要求，也是维护学术诚信与学术信誉的重要基础。为构建开放、互信、可追溯的学术环境，师生在教学、科研及相关学术产出中，应根据实际情况，对 AI 工具的使用进行明确、具体且尽可能完整的披露。披露内容原则上应包括所使用工具的类型、使用方式及其在成果形成过程中的作用范围。需要进行披露的场景包括但不限于：课程作业或课程项目、学位论文、学术论文及其他学术成果。具体披露要求与参考格式，可参见本指南附录 checklist。",
+      "source_ref": "基本原则 · 二、诚信披露原则（p.2–3）",
+      "applies_to_work_types": [
+        "literature_review",
+        "idea_development",
+        "data_analysis",
+        "code_assistance",
+        "text_drafting",
+        "text_polishing",
+        "translation",
+        "other",
+        "unclassified"
+      ],
+      "applies_to_project_types": [],
+      "notes": "通用原则：可与具体场景条款一并引用；不应单独作为工作的匹配依据（规则未覆盖的工作应标 unmatched）。附录 Checklist 在可提取文字中为空（可能为图片），未收录。"
+    },
+    {
+      "rule_id": "principle.independent_judgment",
+      "title": "坚持独立判断、避免不加反思的依赖",
+      "usage_level": "",
+      "text": "学院鼓励师生以积极、开放的态度探索 AI 技术的合理应用，同时保持必要的审慎与批判精神。尤其在 AI 能力边界尚不明确的情形下，师生应坚持独立判断，避免对技术工具形成不加反思的依赖。",
+      "source_ref": "基本原则 · 三、动态演进原则 第二段（p.2–3）",
+      "applies_to_work_types": [
+        "literature_review",
+        "idea_development",
+        "data_analysis",
+        "code_assistance",
+        "text_drafting",
+        "text_polishing",
+        "translation",
+        "other",
+        "unclassified"
+      ],
+      "applies_to_project_types": [],
+      "notes": "通用原则：可与具体场景条款一并引用；不应单独作为工作的匹配依据（规则未覆盖的工作应标 unmatched）。摘自动态演进原则中对师生的行为要求部分，前一段为指南修订机制说明，未收录。"
+    },
+    {
+      "rule_id": "principle.follow_explicit_rules",
+      "title": "遵循已明确规定的使用规范",
+      "usage_level": "",
+      "text": "需要说明的是，本指南所列各项建议，旨在为学院师生合理使用 AI 技术提供指引与参考，并不替代师生自身的学术诚信判断与责任承担。师生在具体实践中，仍应遵循已明确规定的使用规范（如会议主办方所列出的使用规范），并以前文所述基本原则为前提，充分发挥研究者的主体性，负责任地使用 AI 技术。",
+      "source_ref": "指南整体结构 · 末段（p.6）",
+      "applies_to_work_types": [
+        "literature_review",
+        "idea_development",
+        "data_analysis",
+        "code_assistance",
+        "text_drafting",
+        "text_polishing",
+        "translation",
+        "other",
+        "unclassified"
+      ],
+      "applies_to_project_types": [],
+      "notes": "通用原则：可与具体场景条款一并引用；不应单独作为工作的匹配依据（规则未覆盖的工作应标 unmatched）。课程、导师、会议或期刊另有明确 AI 使用规定时引用本条；项目要求（project.requirements）比指南更严时以项目要求为准。"
+    },
+    {
+      "rule_id": "principle.levels_are_advisory",
+      "title": "使用程度分级为原则性建议",
+      "usage_level": "",
+      "text": "本指南将 AI 的建议使用程度划分为六个等级，由高到低依次为“充分使用”、“鼓励使用”、“适度使用”、“谨慎使用”、“限制使用”和“禁止使用”。各等级划分并非强制性规定，而是基于风险评估所提出的原则性建议，以供师生在具体实践中参考。",
+      "source_ref": "AI 使用程度分级（p.5）",
+      "applies_to_work_types": [
+        "literature_review",
+        "idea_development",
+        "data_analysis",
+        "code_assistance",
+        "text_drafting",
+        "text_polishing",
+        "translation",
+        "other",
+        "unclassified"
+      ],
+      "applies_to_project_types": [],
+      "notes": "通用原则：可与具体场景条款一并引用；不应单独作为工作的匹配依据（规则未覆盖的工作应标 unmatched）。说明 usage_level 字段的含义；一般不需要在具体记录中引用。"
+    },
+    {
+      "rule_id": "course.background_knowledge",
+      "title": "背景知识了解",
+      "usage_level": "鼓励使用",
+      "text": "背景知识了解：使用 AI 进行信息检索与梳理，快速了解课程相关的背景知识、专业术语、学科发展脉络及前沿趋势，了解课程主题在当前学术界或工业界的最新进展与应用场景。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.1 课前准备 · 鼓励使用「背景知识了解」（p.10–11）",
+      "applies_to_work_types": [
+        "literature_review",
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.knowledge_framework",
+      "title": "课程知识框架梳理",
+      "usage_level": "鼓励使用",
+      "text": "课程知识框架梳理：使用 AI 生成课程预习框架，包括知识点清单与学习路径建议，以辅助建立对课程整体结构与学习重点的初步认知。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.1 课前准备 · 鼓励使用「课程知识框架梳理」（p.10–11）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.prereading_summary",
+      "title": "课前材料阅读",
+      "usage_level": "适度使用",
+      "text": "课前材料阅读：在预习过程中，可使用 AI 对较长的阅读材料生成摘要与要点提示，但学生应在此基础上完整阅读原文，确保对材料内容形成充分理解。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.1 课前准备 · 适度使用「课前材料阅读」（p.10–11）",
+      "applies_to_work_types": [
+        "literature_review"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.in_class_explanation",
+      "title": "课堂内容辅助理解",
+      "usage_level": "鼓励使用",
+      "text": "课堂内容辅助理解：在课堂学习中，针对难以理解的知识点、公式推导等教学内容，可使用 AI 进行即时解释与分析，以加深理解并提高课堂学习效率。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.2 课堂学习 · 鼓励使用「课堂内容辅助理解」（p.10–11）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.class_notes",
+      "title": "课堂笔记整理",
+      "usage_level": "鼓励使用",
+      "text": "课堂笔记整理：使用 AI 辅助生成课堂笔记、课程总结与知识归纳，用于整理学习内容，同时，学生应结合自身理解进行补充、修订与再加工，避免机械接受生成内容。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.2 课堂学习 · 鼓励使用「课堂笔记整理」（p.10–11）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.class_recording",
+      "title": "课堂记录",
+      "usage_level": "鼓励使用",
+      "text": "课堂记录：使用 AI 将课堂内容整理为课后可查阅的学习资料，便于复习与回顾。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.2 课堂学习 · 鼓励使用「课堂记录」（p.10–11）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": "与教学篇 1.2 教师侧的「课堂记录」同名，此处为学生侧条款。"
+    },
+    {
+      "rule_id": "course.class_discussion",
+      "title": "课堂讨论与展示",
+      "usage_level": "谨慎使用",
+      "text": "课堂讨论与展示：在课堂讨论、小组展示等需要体现个人或小组思考过程的环节中，应谨慎使用 AI 生成观点或答案，避免削弱个人思考的独立性与表达能力。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.2 课堂学习 · 谨慎使用「课堂讨论与展示」（p.10–11）",
+      "applies_to_work_types": [
+        "idea_development",
+        "text_drafting"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.in_class_quiz",
+      "title": "随堂测验",
+      "usage_level": "禁止使用",
+      "text": "随堂测验：禁止在课堂小测、随堂练习、即时答题系统（如雨课堂等）等考核性环节中使用 AI 直接获取答案。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.2 课堂学习 · 禁止使用「随堂测验」（p.10–11）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.text_polishing",
+      "title": "文字校验与润色",
+      "usage_level": "充分使用",
+      "text": "文字校验与润色：在完成作业或报告文字初稿后，应使用 AI 进行基础性校验与润色，包括拼写、语法与表达清晰度检查。学生须对 AI 提出的修改建议进行自主审查并最终确认。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 充分使用「文字校验与润色」（p.11）",
+      "applies_to_work_types": [
+        "text_polishing"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": "科研篇 5. 论文写作有对应的 writing.polishing。"
+    },
+    {
+      "rule_id": "course.auxiliary_code",
+      "title": "辅助性代码编写",
+      "usage_level": "充分使用",
+      "text": "辅助性代码编写：使用 AI 协助编写辅助性代码（如数据加载、文件读写、环境配置等），前提是学生必须理解代码逻辑与运行机制。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 充分使用「辅助性代码编写」（p.11）",
+      "applies_to_work_types": [
+        "code_assistance",
+        "data_analysis"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.qa",
+      "title": "日常答疑",
+      "usage_level": "鼓励使用",
+      "text": "日常答疑：课后学习中，针对不理解的概念、公式推导或解题方法，可使用 AI 进行提问与讨论，以获得多角度解释与启发。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 鼓励使用「日常答疑」（p.11–12）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.knowledge_review",
+      "title": "知识点梳理与巩固",
+      "usage_level": "鼓励使用",
+      "text": "知识点梳理与巩固：使用 AI 梳理课程课件与重点内容，生成系统化的知识总结、复习清单及示例题目，辅助巩固理解与应用能力。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 鼓励使用「知识点梳理与巩固」（p.12–13）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.exercise_review",
+      "title": "习题复习",
+      "usage_level": "鼓励使用",
+      "text": "习题复习：在完成作业或练习后，可使用 AI 对解题思路与方法进行对照与分析，加深对解题过程的理解。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 鼓励使用「习题复习」（p.12–13）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.code_debugging",
+      "title": "代码检查与调试",
+      "usage_level": "鼓励使用",
+      "text": "代码检查与调试：使用 AI 辅助检查代码错误并理解修复思路，以提升问题排查与调试能力。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 鼓励使用「代码检查与调试」（p.12–13）",
+      "applies_to_work_types": [
+        "code_assistance"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.homework_check",
+      "title": "作业检查",
+      "usage_level": "鼓励使用",
+      "text": "作业检查：完成作业后让 AI 检查结果，但必须自己理解完整的解题过程。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 鼓励使用「作业检查」（p.12–13）",
+      "applies_to_work_types": [
+        "other",
+        "code_assistance"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.solution_hints",
+      "title": "解题思路提示",
+      "usage_level": "适度使用",
+      "text": "解题思路提示：当遇到无法解决的难题时，可向 AI 询问解题方向、相关定理或方法提示，但应由学生独立完成完整推导或实现过程。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 适度使用「解题思路提示」（p.12–13）",
+      "applies_to_work_types": [
+        "idea_development",
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "course.ghostwriting_homework",
+      "title": "AI 代写作业",
+      "usage_level": "禁止使用",
+      "text": "AI 代写作业：禁止将作业要求直接提交给人 AI 生成完整答案并作为个人成果提交，包括但不限于数学证明、推导过程、计算步骤或核心代码实现。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.3 课后学习 · 禁止使用「AI 代写作业」（p.12–13）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "code_assistance",
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": "原文「提交给人 AI」照录。"
+    },
+    {
+      "rule_id": "project.literature_search",
+      "title": "文献调研",
+      "usage_level": "鼓励使用",
+      "text": "文献调研：使用 AI 辅助查找相关学术论文、技术文档与前沿进展，为项目研究提供参考。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.1 大作业 / 项目 · 鼓励使用「文献调研」（p.13）",
+      "applies_to_work_types": [
+        "literature_review"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "project.feasibility",
+      "title": "可行性分析",
+      "usage_level": "鼓励使用",
+      "text": "可行性分析：使用 AI 分析项目设想的技术难点、资源需求与潜在风险，作为方案论证的辅助工具。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.1 大作业 / 项目 · 鼓励使用「可行性分析」（p.13）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "project.management",
+      "title": "项目管理",
+      "usage_level": "鼓励使用",
+      "text": "项目管理：使用 AI 辅助进行任务分解、时间规划与进度跟踪建议，以提升项目执行效率。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.1 大作业 / 项目 · 鼓励使用「项目管理」（p.13）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "project.technical_exploration",
+      "title": "技术方案探索",
+      "usage_level": "适度使用",
+      "text": "技术方案探索：在遇到技术难题时，可向 AI 寻求解决思路、算法建议或工具推荐。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.1 大作业 / 项目 · 适度使用「技术方案探索」（p.13）",
+      "applies_to_work_types": [
+        "idea_development",
+        "code_assistance"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "project.report_outline",
+      "title": "报告撰写",
+      "usage_level": "谨慎使用",
+      "text": "报告撰写：使用 AI 生成报告框架，让 AI 提供报告结构和章节要点建议以供参考。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.1 大作业 / 项目 · 谨慎使用「报告撰写」（p.13）",
+      "applies_to_work_types": [
+        "text_drafting"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": "原文仅涉及报告框架与章节要点建议；让 AI 直接生成报告正文不在此条范围内。"
+    },
+    {
+      "rule_id": "project.topic_selection",
+      "title": "确定选题",
+      "usage_level": "谨慎使用",
+      "text": "确定选题：让 AI 提供项目构想、研究方向或技术方案的多种可能性，但必须自己评估项目的创新性、可行性和学习价值。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.1 大作业 / 项目 · 谨慎使用「确定选题」（p.13）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "project.core_implementation",
+      "title": "核心内容实现",
+      "usage_level": "禁止使用",
+      "text": "核心内容实现：禁止让 AI 完成项目的核心算法、关键逻辑或创新点实现，此部分是达到课程目标和体现学习成果的核心与关键。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.1 大作业 / 项目 · 禁止使用「核心内容实现」（p.13）",
+      "applies_to_work_types": [
+        "code_assistance",
+        "idea_development",
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "exam.tests",
+      "title": "考试与测验",
+      "usage_level": "禁止使用",
+      "text": "考试与测验：禁止在任何形式的考试、测验、考核中使用 AI 工具获取答案或辅助答题。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.2 考试与测验 · 禁止使用「考试与测验」（p.14）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "exam.independent_assessment",
+      "title": "考核",
+      "usage_level": "禁止使用",
+      "text": "考核：禁止在需要独立完成的考核任务中使用 AI，包括独立编程考核、现场答辩等。",
+      "source_ref": "教学篇 · 2. 学生课程学习 · 2.4.2 考试与测验 · 禁止使用「考核」（p.14）",
+      "applies_to_work_types": [
+        "other",
+        "code_assistance"
+      ],
+      "applies_to_project_types": [
+        "coursework"
+      ],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.lit_organization",
+      "title": "文献整理与记录",
+      "usage_level": "充分使用",
+      "text": "文献整理与记录：在文献积累过程中，基于研究者自身建立的标签体系与研究脉络，使用 AI 辅助整理文献条目、生成结构化索引，并协助管理个人阅读笔记与引用信息，以提升文献管理效率。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 充分使用「文献整理与记录」（p.15）",
+      "applies_to_work_types": [
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.lit_search",
+      "title": "文献检索",
+      "usage_level": "鼓励使用",
+      "text": "文献检索：在明确研究问题与检索策略的前提下，使用 AI 辅助执行文献检索任务，提高目标文献发现效率。检索规则与所要检索的目标研究方向应由研究者设定。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 鼓励使用「文献检索」（p.15）",
+      "applies_to_work_types": [
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.lit_screening",
+      "title": "文献初筛",
+      "usage_level": "鼓励使用",
+      "text": "文献初筛：基于研究者设定的关键词、研究范畴与逻辑条件，使用 AI 对检索结果进行相关性初筛与分类。筛选结果须由研究者进行人工复核与确认。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 鼓励使用「文献初筛」（p.15）",
+      "applies_to_work_types": [
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.translation",
+      "title": "辅助翻译",
+      "usage_level": "适度使用",
+      "text": "辅助翻译：使用 AI 辅助翻译外文文献，以降低语言理解门槛，但对关键信息、核心术语与论证细节应进行必要的核查与校准。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 适度使用「辅助翻译」（p.15–16）",
+      "applies_to_work_types": [
+        "translation"
+      ],
+      "applies_to_project_types": [],
+      "notes": "原文对象为外文文献的阅读理解；将自己的稿件译成外文不在原文明示范围内。"
+    },
+    {
+      "rule_id": "research.concept_explanation",
+      "title": "辅助理解",
+      "usage_level": "适度使用",
+      "text": "辅助理解：向 AI 询问对复杂概念、理论框架或技术背景的参考性解释，用于初步理解相关内容。但研究者应以经典教材、权威专著或原始论文为依据，建立准确、系统且可追溯的知识框架。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 适度使用「辅助理解」（p.16–17）",
+      "applies_to_work_types": [
+        "literature_review",
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.lit_summary",
+      "title": "文献内容总结",
+      "usage_level": "谨慎使用",
+      "text": "文献内容总结：使用 AI 对单篇文献生成结构化摘要，用于快速把握文章结构与研究要点，但不得以此替代对全文的深入阅读与分析。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 谨慎使用「文献内容总结」（p.16–17）",
+      "applies_to_work_types": [
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.lit_comparison",
+      "title": "文献对比",
+      "usage_level": "谨慎使用",
+      "text": "文献对比：使用 AI 对多篇相关文献进行对比性分析，以辅助发现研究差异与共性，但相关结论应由研究者结合原文内容进行独立判断。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 谨慎使用「文献对比」（p.16–17）",
+      "applies_to_work_types": [
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.core_reading",
+      "title": "核心文献阅读",
+      "usage_level": "禁止使用",
+      "text": "核心文献阅读：对于与自身研究方向密切相关、对研究结论具有重要影响的核心文献，或所在领域内具有代表性与基础性的论文，禁止仅依赖 AI 总结文献内容，而未亲自、完整地阅读原文。研究者必须通过原文阅读，深入理解其论证逻辑、方法设计、实验设置及作者的真实研究意图。",
+      "source_ref": "科研篇 · 1. 文献阅读积累 · 禁止使用「核心文献阅读」（p.16–17）",
+      "applies_to_work_types": [
+        "literature_review",
+        "translation"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.novelty_check",
+      "title": "检验创新点",
+      "usage_level": "鼓励使用",
+      "text": "检验创新点：在形成初步研究思路后，使用 AI 辅助检索相关文献或既有工作，检查类似研究是否已经被提出，以帮助研究者更全面地了解研究现状。创新性的最终判断应由研究者基于系统文献阅读与学术理解作出，不得仅依赖 AI 的检查结果。",
+      "source_ref": "科研篇 · 2. 构思研究方案 · 鼓励使用「检验创新点」（p.17）",
+      "applies_to_work_types": [
+        "idea_development",
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.limitation_analysis",
+      "title": "分析研究局限性",
+      "usage_level": "鼓励使用",
+      "text": "分析研究局限性：使用 AI 对已有文献或相关研究工作的不足与局限性进行归纳分析，为研究者反思研究切入点与改进方向提供参考。",
+      "source_ref": "科研篇 · 2. 构思研究方案 · 鼓励使用「分析研究局限性」（p.17）",
+      "applies_to_work_types": [
+        "idea_development",
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.plan_refinement",
+      "title": "优化研究方案",
+      "usage_level": "适度使用",
+      "text": "优化研究方案：在研究者已形成相对清晰的研究目标、假设与基本方案的前提下，使用 AI 对研究方案进行结构性优化建议，以提升方案的可行性与完整性。",
+      "source_ref": "科研篇 · 2. 构思研究方案 · 适度使用「优化研究方案」（p.17）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.question_formulation",
+      "title": "提出研究问题",
+      "usage_level": "谨慎使用",
+      "text": "提出研究问题：需谨慎使用 AI 高效检索与整理相关文献资料，辅助识别尚未被充分解答的科学问题，或总结实践中普遍存在的技术瓶颈与现实痛点。但研究问题的最终凝练与表达，必须建立在研究者自身的批判性思考与学术判断之上。",
+      "source_ref": "科研篇 · 2. 构思研究方案 · 谨慎使用「提出研究问题」（p.17）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.plan_design",
+      "title": "设计研究方案",
+      "usage_level": "谨慎使用",
+      "text": "设计研究方案：需谨慎使用 AI 辅助生成研究设想、方案框架或技术实现细节，用于拓展思路与比较不同可能路径。但方案的核心思路、创新点与整体逻辑结构，应由研究者主导并最终确认。",
+      "source_ref": "科研篇 · 2. 构思研究方案 · 谨慎使用「设计研究方案」（p.17–18）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.technical_route",
+      "title": "选择技术路线",
+      "usage_level": "谨慎使用",
+      "text": "选择技术路线：在选择具体技术路线时，谨慎参考 AI 提供的信息、案例与分析结果，但技术路径的取舍与决策，必须由研究者基于对研究目标的考虑与自身对技术的判断作出。",
+      "source_ref": "科研篇 · 2. 构思研究方案 · 谨慎使用「选择技术路线」（p.18–19）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "research.value_assessment",
+      "title": "评估研究价值",
+      "usage_level": "限制使用",
+      "text": "评估研究价值：在已有初步研究构想的情况下，原则上避免使用 AI 对研究的新颖性与潜在价值进行参考性判断，在已使用的情况下，应充分分析其给出的理由。研究价值的认定不得完全依赖 AI，其判断结果不应作为立项、推进或放弃研究的唯一依据。",
+      "source_ref": "科研篇 · 2. 构思研究方案 · 限制使用「评估研究价值」（p.18–19）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "theory.survey",
+      "title": "理论调研",
+      "usage_level": "鼓励使用",
+      "text": "理论调研：使用 AI 梳理与研究问题相关的已有理论工作、模型假设与研究脉络，以扩展研究视野并提高调研效率。但相关理论的筛选、比较与取舍，应由研究者基于研究目标与学术判断独立完成。",
+      "source_ref": "科研篇 · 3. 理论建模 · 鼓励使用「理论调研」（p.18–19）",
+      "applies_to_work_types": [
+        "literature_review",
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "theory.proof_assist",
+      "title": "辅助证明",
+      "usage_level": "适度使用",
+      "text": "辅助证明：在研究者已明确研究问题与基本建模框架的前提下，可使用 AI 辅助提出理论证明的可能方向、关键引理或推导步骤，用于启发思路。但研究者需对相关内容进行逐一核实与严谨推导。",
+      "source_ref": "科研篇 · 3. 理论建模 · 适度使用「辅助证明」（p.18–19）",
+      "applies_to_work_types": [
+        "idea_development",
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "theory.proof_check",
+      "title": "证明检查",
+      "usage_level": "适度使用",
+      "text": "证明检查：可使用 AI 辅助检查理论证明在逻辑结构上是否存在明显缺漏，或是否存在潜在反例线索。但证明是否成立，须由研究者通过严格推导与独立验证加以确认，不得完全依赖 AI 的判断。",
+      "source_ref": "科研篇 · 3. 理论建模 · 适度使用「证明检查」（p.18–19）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "theory.problem_definition",
+      "title": "问题定义",
+      "usage_level": "谨慎使用",
+      "text": "问题定义：应谨慎使用 AI 对研究问题进行数学化或形式化表达，问题定义的准确性、适用范围与理论意义，必须由研究者基于对问题本质的理解加以确认。",
+      "source_ref": "科研篇 · 3. 理论建模 · 谨慎使用「问题定义」（p.18–19）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "theory.core_hypothesis",
+      "title": "提出核心假设",
+      "usage_level": "谨慎使用",
+      "text": "提出核心假设：应谨慎参考 AI 对研究问题提供的核心假设，假设的合理性、必要性与可检验性，须由研究者独立评估与决定。",
+      "source_ref": "科研篇 · 3. 理论建模 · 谨慎使用「提出核心假设」（p.18–19）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "theory.autonomous_proof",
+      "title": "自主证明",
+      "usage_level": "禁止使用",
+      "text": "自主证明：禁止完全依赖 AI 提供理论建模方案与证明过程，而不经研究者本人审查、理解与复现。",
+      "source_ref": "科研篇 · 3. 理论建模 · 禁止使用「自主证明」（p.18–19）",
+      "applies_to_work_types": [
+        "idea_development",
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "theory.misleading_proof",
+      "title": "滥用与欺骗",
+      "usage_level": "禁止使用",
+      "text": "滥用与欺骗：禁止使用 AI 生成表面上看似合理、实则掩盖逻辑错误或错误结论的误导性证明，或以此方式规避学术审查与评议。",
+      "source_ref": "科研篇 · 3. 理论建模 · 禁止使用「滥用与欺骗」（p.18–19）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.template_code",
+      "title": "自动生成模板化代码",
+      "usage_level": "充分使用",
+      "text": "自动生成模板化代码：对于不涉及研究核心创新点的重复性、模板化或流程化的代码与脚本（如环境配置、数据可视化、实验流程封装等），应借助 AI 生成，以降低非研究性劳动负担并提升实验效率。",
+      "source_ref": "科研篇 · 4. 实验 · 充分使用「自动生成模板化代码」（p.20–21）",
+      "applies_to_work_types": [
+        "code_assistance",
+        "data_analysis"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.data_preprocessing",
+      "title": "数据预处理",
+      "usage_level": "鼓励使用",
+      "text": "数据预处理：使用 AI 生成基础的数据预处理逻辑与数据加载器代码，以简化常见的数据清洗、格式转换与读取流程。但研究者应对预处理逻辑的合理性与适用性进行检查与确认。",
+      "source_ref": "科研篇 · 4. 实验 · 鼓励使用「数据预处理」（p.20–21）",
+      "applies_to_work_types": [
+        "data_analysis",
+        "code_assistance"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.open_source_docs",
+      "title": "开源文档",
+      "usage_level": "鼓励使用",
+      "text": "开源文档：使用 AI 辅助生成开源代码仓库的 README、安装说明、运行示例与命令说明等文档草稿，以提高研究工作的可复现性与可维护性。但相关内容应由研究者进行审校与完善。",
+      "source_ref": "科研篇 · 4. 实验 · 鼓励使用「开源文档」（p.20–21）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "code_assistance"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.design",
+      "title": "实验设计",
+      "usage_level": "适度使用",
+      "text": "实验设计：在研究目标与假设已明确的前提下，可使用 AI 辅助草拟实验整体设计、对照组设置与评估指标方案，用于拓展设计思路。但最终实验计划须由研究者基于科学判断裁定并确认。",
+      "source_ref": "科研篇 · 4. 实验 · 适度使用「实验设计」（p.20–21）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.data_analysis",
+      "title": "实验数据分析",
+      "usage_level": "谨慎使用",
+      "text": "实验数据分析：应谨慎使用 AI 提供复杂统计检验方法、分析流程或可视化方式的建议，辅助研究者思考数据分析策略。尤其是统计方法的选择、结果解释与显著性判断，不得由 AI 代替。",
+      "source_ref": "科研篇 · 4. 实验 · 谨慎使用「实验数据分析」（p.20–21）",
+      "applies_to_work_types": [
+        "data_analysis"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.core_implementation",
+      "title": "辅助实验实现",
+      "usage_level": "谨慎使用",
+      "text": "辅助实验实现：对于涉及研究核心创新点的实验模块，AI 的使用仅限于语法、结构或工程实现层面的辅助。研究者必须对核心实现逻辑具有完整理解，并亲自完成关键实现。",
+      "source_ref": "科研篇 · 4. 实验 · 谨慎使用「辅助实验实现」（p.20–21）",
+      "applies_to_work_types": [
+        "code_assistance"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.key_workflow",
+      "title": "关键流程设计",
+      "usage_level": "谨慎使用",
+      "text": "关键流程设计：谨慎使用 AI 辅助梳理主实验流程或不同实验方案的执行顺序，但关键流程设计决策须由研究者自行作出，并对实验结果承担相应学术责任。",
+      "source_ref": "科研篇 · 4. 实验 · 谨慎使用「关键流程设计」（p.20–21）",
+      "applies_to_work_types": [
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "experiment.data_fabrication",
+      "title": "数据造假",
+      "usage_level": "禁止使用",
+      "text": "数据造假：严禁使用 AI 生成、修改、筛选或“润色”实验数据本身，以美化实验结果、掩盖负面结果或伪造研究结论。任何形式的数据造假或结果操纵行为，均构成严重学术不端。",
+      "source_ref": "科研篇 · 4. 实验 · 禁止使用「数据造假」（p.20–21）",
+      "applies_to_work_types": [
+        "data_analysis",
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "writing.polishing",
+      "title": "润色加工",
+      "usage_level": "充分使用",
+      "text": "润色加工：在论文完成初稿后，应使用 AI 进行语法检查、术语与符号一致性核查、排版格式调整及语言表达润色，以提升论文的专业性、可读性与规范性。研究者须对所有修改结果进行最终审查与确认。",
+      "source_ref": "科研篇 · 5. 论文写作 · 充分使用「润色加工」（p.21–22）",
+      "applies_to_work_types": [
+        "text_polishing"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "writing.outline",
+      "title": "辅助提纲撰写",
+      "usage_level": "适度使用",
+      "text": "辅助提纲撰写：在研究者已明确论文核心论点、研究方法与实验结果的前提下，可使用 AI 辅助生成论文提纲或章节结构建议，用于优化整体行文逻辑与结构安排。",
+      "source_ref": "科研篇 · 5. 论文写作 · 适度使用「辅助提纲撰写」（p.22–23）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "writing.synthesis_drafting",
+      "title": "归纳分析性内容撰写",
+      "usage_level": "谨慎使用",
+      "text": "归纳分析性内容撰写：基于研究者已整理的文献材料与笔记，谨慎使用 AI 辅助生成归纳分析性文字（如“相关工作”部分的初步整理），以提高写作效率。在已使用的情况下，相关内容须由研究者核查原始文献并进行必要的修改与重写，确保表述准确且符合学术规范。",
+      "source_ref": "科研篇 · 5. 论文写作 · 谨慎使用「归纳分析性内容撰写」（p.22–23）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "literature_review"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "writing.method_drafting",
+      "title": "原创逻辑写作辅助",
+      "usage_level": "限制使用",
+      "text": "原创逻辑写作辅助：避免使用 AI 对论文中涉及原创方法或模型的写作方式提供参考性初稿（如“方法”部分的表达示例）。该类内容仅限作为语言组织与表达方式的参考，不得直接作为最终文本使用。",
+      "source_ref": "科研篇 · 5. 论文写作 · 限制使用「原创逻辑写作辅助」（p.22–23）",
+      "applies_to_work_types": [
+        "text_drafting"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "writing.core_content",
+      "title": "撰写核心内容",
+      "usage_level": "禁止使用",
+      "text": "撰写核心内容：严禁依赖 AI 生成论文的核心研究观点、创新性论证、关键推理过程或本质性学术洞察。此类行为构成对研究贡献的实质性替代。",
+      "source_ref": "科研篇 · 5. 论文写作 · 禁止使用「撰写核心内容」（p.22–23）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "idea_development"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "writing.references",
+      "title": "撰写参考文献",
+      "usage_level": "禁止使用",
+      "text": "撰写参考文献：严禁使用 AI 生成论文的参考文献列表，或直接引用未经研究者本人核实的文献信息。",
+      "source_ref": "科研篇 · 5. 论文写作 · 禁止使用「撰写参考文献」（p.22–23）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "literature_review",
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "review.reading_aid",
+      "title": "辅助阅读",
+      "usage_level": "适度使用",
+      "text": "辅助阅读：审稿时利用 AI 辅助阅读，如快速生成摘要、提炼论点、标注关键信息或辅助识别逻辑、格式问题，以提升审稿效率，但最终学术判断与质量审核须由审稿人独立完成。",
+      "source_ref": "科研篇 · 6. 审稿 · 适度使用「辅助阅读」（p.22–23）",
+      "applies_to_work_types": [
+        "literature_review",
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": "审稿人身份使用。"
+    },
+    {
+      "rule_id": "review.generate_comments",
+      "title": "列出审稿问题",
+      "usage_level": "禁止使用",
+      "text": "列出审稿问题：禁止直接让 AI 总结问题，生成审稿意见。",
+      "source_ref": "科研篇 · 6. 审稿 · 禁止使用「列出审稿问题」（p.22–23）",
+      "applies_to_work_types": [
+        "text_drafting",
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": "审稿人身份使用。"
+    },
+    {
+      "rule_id": "rebuttal.organize_comments",
+      "title": "整理审稿意见",
+      "usage_level": "鼓励使用",
+      "text": "整理审稿意见：使用 AI 辅助整理和分类审稿意见，将多位审稿人的意见按主题、重要性、相关性进行归类整理，并识别关键问题点。",
+      "source_ref": "科研篇 · 7. 回复审稿 · 鼓励使用「整理审稿意见」（p.22–23）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "rebuttal.core_response",
+      "title": "撰写回复核心内容",
+      "usage_level": "禁止使用",
+      "text": "撰写回复核心内容：禁止使用 AI 直接读取文章和审稿意见后生成回复，以及代替撰写针对审稿人质疑的回复、补充实验设计与结果分析、核心论证逻辑阐述以及文章修改说明等核心内容。",
+      "source_ref": "科研篇 · 7. 回复审稿 · 禁止使用「撰写回复核心内容」（p.22–23）",
+      "applies_to_work_types": [
+        "text_drafting"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "presentation.slides",
+      "title": "生成布局排版",
+      "usage_level": "鼓励使用",
+      "text": "生成布局排版：使用 AI 演示工具，根据文本草稿快速生成风格统一的幻灯片布局和排版。",
+      "source_ref": "科研篇 · 8. 成果总结与展示 · 鼓励使用「生成布局排版」（p.24）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "presentation.speech",
+      "title": "撰写演讲稿",
+      "usage_level": "鼓励使用",
+      "text": "撰写演讲稿：可根据文本梗概，让 AI 生成演讲初稿和要点，但仍需自己判断和精炼，确保准确性和专业性。",
+      "source_ref": "科研篇 · 8. 成果总结与展示 · 鼓励使用「撰写演讲稿」（p.24）",
+      "applies_to_work_types": [
+        "text_drafting"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "presentation.mock_qa",
+      "title": "模拟问答",
+      "usage_level": "鼓励使用",
+      "text": "模拟问答：与 AI 进行多轮模拟问答，训练快速组织语言回答问题的能力。",
+      "source_ref": "科研篇 · 8. 成果总结与展示 · 鼓励使用「模拟问答」（p.24）",
+      "applies_to_work_types": [
+        "other"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    },
+    {
+      "rule_id": "presentation.figures",
+      "title": "设计图表",
+      "usage_level": "鼓励使用",
+      "text": "设计图表：使用 AI 设计出科研成果的图表和海报。",
+      "source_ref": "科研篇 · 8. 成果总结与展示 · 鼓励使用「设计图表」（p.24）",
+      "applies_to_work_types": [
+        "other",
+        "data_analysis"
+      ],
+      "applies_to_project_types": [],
+      "notes": ""
+    }
+  ]
+}

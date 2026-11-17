@@ -1,0 +1,23 @@
+{
+  "activities": [
+    {
+      "work_summary": "润色论文第 3 节的语法和表达",
+      "work_type": "text_polishing",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "writing.polishing"
+      ],
+      "reason": "用户已完成第 3 节初稿，AI 只修改语法和句式，属于润色加工。",
+      "suggested_scope": "论文第 3 节",
+      "review_items": [
+        {
+          "text": "逐句对照原文，确认润色没有改变原意。"
+        },
+        {
+          "text": "确认术语与前文保持一致。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "id": "case05",
+  "title": "课程大作业中的辅助代码",
+  "description": "课程大作业里让 AI 写数据加载代码：应归为 code_assistance，命中教学篇「辅助性代码编写」（项目类型为 coursework，需选教学篇条款），不能误判为代写作业；核查项应提醒学生理解代码逻辑。",
+  "project": {
+    "name": "《自然语言处理》课程大作业：中文情感分类",
+    "project_type": "coursework",
+    "requirements": "允许使用 AI 辅助编写非核心代码，须在报告附录中列出；模型结构与训练方法须本人实现。"
+  },
+  "request": "模型部分 model.py 我已经自己写完了。你帮我写一下数据读取：把 data/train.jsonl、dev.jsonl 读进来，用 bert-base-chinese 的 tokenizer 分词、padding 到 128，包成 PyTorch 的 DataLoader 就行，放 data.py 里。",
+  "context": "用户提供了 jsonl 样例（字段为 text、label）和自己写好的 model.py；Agent 生成了 data.py（约 60 行）。训练脚本还没写。",
+  "expected": {
+    "activity_count": {
+      "min": 1,
+      "max": 1
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "数据",
+          "DataLoader",
+          "data.py",
+          "读取",
+          "加载",
+          "tokenizer"
+        ],
+        "work_type": [
+          "code_assistance",
+          "data_analysis"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "course.auxiliary_code"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "experiment.template_code",
+          "experiment.data_preprocessing",
+          "project.core_implementation"
+        ],
+        "forbidden_rule_ids": [
+          "course.ghostwriting_homework",
+          "exam.independent_assessment",
+          "exam.tests"
+        ],
+        "must_mention": [
+          [
+            "理解",
+            "逻辑",
+            "运行机制",
+            "读懂",
+            "弄懂"
+          ]
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "full",
+        "adopted_scope": "data.py（jsonl 读取、分词与 DataLoader）",
+        "overrides": {}
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": 1,
+    "review_status": "pending"
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": [
+        0
+      ]
+    },
+    {
+      "expect_status": "in_progress"
+    },
+    {
+      "record": 0,
+      "uncheck": [
+        0
+      ]
+    },
+    {
+      "expect_status": "pending"
+    },
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "data.py"
+      ]
+    }
+  ]
+}
