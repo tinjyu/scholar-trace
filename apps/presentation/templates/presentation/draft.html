@@ -1,6 +1,6 @@
 {% extends "presentation/base.html" %}
 {% load static %}
-{% block title %}本次分析确认{% endblock %}
+{% block title %}确认本次分析{% endblock %}
 {% block breadcrumbs %}<a href="{% url 'ui-projects' %}">项目</a><a class="hide-sm" href="{% url 'ui-project' project.id %}">{{ project.name }}</a><span aria-current="page">确认本次分析</span>{% endblock %}
 {% block extra_css %}
 <style>
@@ -45,7 +45,7 @@
         data-tail-some="确认后建立 {n} 条记录" data-tail-none="未采用任何工作，不会建立记录">{% csrf_token %}
     {% if saved %}
     <div class="alert alert-success" role="status"><svg class="icon"><use href="#i-check-circle"/></svg>
-      <div><div class="alert-title">此分析已保存 {{ saved|length }} 笔记录</div>
+      <div><div class="alert-title">此分析已保存 {{ saved|length }} 条记录</div>
         <ul class="saved-list">{% for r in saved %}<li><a href="{% url 'ui-record' r.id %}">{{ r.work_summary }}</a></li>{% endfor %}</ul>
         <div class="subtle">重复提交相同内容不会重复建立记录。</div></div>
     </div>

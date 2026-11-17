@@ -230,7 +230,7 @@ class PageTests(ViewTestCase):
         record = UsageRecord.objects.get()
         self.assertEqual((record.adoption_extent, record.adopted_scope), ("partial", "第 2 節前兩段"))
         self.assertEqual(list(record.review_items.values_list("text", flat=True)), ["確認原意", "核對術語"])
-        self.assertContains(self.client.get(url), "此分析已保存 1 笔记录")
+        self.assertContains(self.client.get(url), "此分析已保存 1 条记录")
 
     def test_confirm_panel_shows_service_errors(self):
         draft = self.submit_draft()
