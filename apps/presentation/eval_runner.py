@@ -54,8 +54,8 @@ def llm_problem() -> Optional[str]:
     try:
         LLMConfig.from_env()
     except LLMNotConfigured as exc:
-        return (f"{exc}。请在启动服务前 source ~/.config/scholar_trace/env.sh"
-                "（或设置这些环境变量）后重启 runserver；也可以改用 mock。")
+        return (f"{exc}。请在 .env 中填写这些变量（或在启动服务前 export）"
+                "后重启服务；也可以改用 mock。")
     return None
 
 

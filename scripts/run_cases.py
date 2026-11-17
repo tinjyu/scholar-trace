@@ -7,7 +7,7 @@ the case's ``expected`` block and every check is reported.
 
 Usage:
 
-    source ~/.config/scholar_trace/env.sh          # LLM settings (real runs)
+    # Real runs read SCHOLAR_TRACE_LLM_* from .env or the environment.
     .venv/bin/python scripts/run_cases.py --repeat 3 --concurrency 4
     .venv/bin/python scripts/run_cases.py --mock    # fixed outputs, offline
     .venv/bin/python scripts/run_cases.py --case case03 --case case07
