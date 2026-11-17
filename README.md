@@ -2,7 +2,12 @@
 
 在用戶既有的 AI Agent 上增加學術用途分析、採用確認、使用記錄與人工核查功能。完整設計見 [PLAN.md](PLAN.md)。
 
-目前已實作 **Django + PostgreSQL 資料庫基礎**：四個模型、資料庫約束與索引、初始 migration、本機資料庫管理腳本和完整性測試。提取、採用確認服務、修改／核查服務與展示介面尚未實作。
+目前已實作可演示的 MVP：
+
+- **存儲**：Django + PostgreSQL 四個模型、約束與索引；確認入庫（單一交易、重試去重、內容不同回覆衝突）、手動補記、帶 `expected_version` 的修改、核查項增刪改與勾選、核查失效規則、按項目／類別／核查狀態查詢、Markdown／JSON 導出（`apps/storage/service.py`）。
+- **提取**：載入 `rules/*.json` 指南規則、產生分析指令、校驗 Agent 輸出（條款 ID 必須在規則庫中，回報具體欄位錯誤）、補齊 ID 與規則版本形成 `DraftBatch`（暫存於服務記憶體）、OpenAI 相容 LLM 客戶端，以及給宿主 Agent 呼叫的本地工具 `apps/extraction/adapter.py`。
+- **展示**：PLAN.md「本地接口草案」的 JSON 接口，另加 `POST /drafts/analyze`；Django Templates 頁面：項目列表／新建、記錄列表與篩選、本次分析確認面板、記錄詳情與核查面板（勾選即保存）、手動補記、導出。
+- 共用資料契約見 `apps/contracts.py`（Pydantic）。
 
 ## 業務資料表
 
@@ -17,7 +22,7 @@
 
 資料庫設定 UUID 主鍵、外鍵、必填文字檢查、列舉檢查、唯一約束、正數版本和勾選時間一致性。時間使用 `timestamptz`，Django 啟用時區支援。已有記錄的項目不能經 ORM 刪除；經 ORM 刪除記錄會連同其條款和核查項一起刪除。
 
-**應用層邊界：**資料表不會自行判斷用戶是否真的確認，也不會透過跨表 CHECK 判斷匹配條款數量。後續確認／修改服務需按 PLAN.md 實作人工確認、交易、重試去重、版本鎖定及核查失效規則。不要把直接呼叫 `model.save()` 當成完整確認流程。模型的 `full_clean()` 可做文字整理與欄位校驗；`save()` 和 `QuerySet.update()` 不會自動呼叫它，更新服務亦須明確維護 `updated_at`。
+**應用層邊界：**資料表不會自行判斷用戶是否真的確認，也不會透過跨表 CHECK 判斷匹配條款數量。這些規則由 `apps/storage/service.py` 按 PLAN.md 實作（人工確認、交易、重試去重、版本鎖定及核查失效）；寫入請一律經由該服務，不要把直接呼叫 `model.save()` 當成完整確認流程。模型的 `full_clean()` 可做文字整理與欄位校驗；`save()` 和 `QuerySet.update()` 不會自動呼叫它，更新服務亦須明確維護 `updated_at`。
 
 ## Windows 本機初始化
 
@@ -43,7 +48,7 @@
 .\set_up.bat -Port 55433
 ```
 
-`-Port` 只在新建環境時寫入 `.env`。已有環境若指定不同埠，腳本會停止並保留原設定。成功後顯示 `Setup complete`；目前只建立資料庫，尚未提供可開啟的網頁介面。
+`-Port` 只在新建環境時寫入 `.env`。已有環境若指定不同埠，腳本會停止並保留原設定。成功後顯示 `Setup complete`；之後按「啟動與演示」執行 `manage.py runserver` 開啟網頁介面（Windows 下把 `.venv/bin/python` 換成 `.\.venv\Scripts\python.exe`）。
 
 預設連線與檔案位置：
 
@@ -96,17 +101,117 @@
 .\.venv\Scripts\python.exe manage.py migrate
 ```
 
-目前沒有 HTTP API、管理後台或正式使用資料。初始化不會灌入虛構的學術使用記錄。
+初始化不會灌入虛構的學術使用記錄。啟動網頁介面見下方「Linux／既有 PostgreSQL」與「啟動與演示」。
 
 ## 測試
 
-先啟動 PostgreSQL，再執行：
+先啟動 PostgreSQL，再執行全部測試：
 
 ```powershell
-.\.venv\Scripts\python.exe manage.py test apps.storage.tests --noinput
+.\.venv\Scripts\python.exe manage.py test --noinput
 ```
 
-測試在獨立的 `test_scholar_trace` 中執行，完成後由 Django 刪除測試資料庫。14 項測試涵蓋關聯保存、部分採用、多活動分組、條款快照、資料庫約束、孤兒外鍵、刪除保護及交易回滾。人工確認等服務流程在實作時另外測試。
+Linux：`.venv/bin/python manage.py test --noinput`。
+
+測試在獨立的 `test_scholar_trace` 中執行，完成後由 Django 刪除測試資料庫；測試不連網，LLM 以固定輸出代替。涵蓋：
+
+| 目錄 | 內容 |
+| --- | --- |
+| `apps/storage/tests/` | 資料庫約束、孤兒外鍵、刪除保護、交易回滾 |
+| `tests/unit/` | Pydantic 契約、列舉值與 Django choices 一致 |
+| `tests/workflow/` | 確認入庫、部分採用必須填範圍、重試去重與衝突、修改與核查失效、版本衝突（含真實並發交易）、進度狀態、導出 |
+| `tests/extraction/` | 規則載入與項目類型篩選、分析指令、輸出清理與校驗、草稿、LLM 重試、adapter CLI |
+| `tests/presentation/` | 全部 JSON 接口與頁面操作 |
+
+同一資料庫同時只宜跑一組 Django 測試；多人或多個程序同時執行會爭用 `test_scholar_trace`。
+
+## Linux／既有 PostgreSQL
+
+不使用 `set_up.bat` 時，自行準備 PostgreSQL（本機安裝或容器均可，只能監聽本機地址），建立資料庫與具 `CREATEDB` 權限的帳號，然後：
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env          # 填寫 DJANGO_SECRET_KEY、POSTGRES_* 實際值
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py check --database default
+```
+
+例如用 Docker 跑 PostgreSQL 16：
+
+```bash
+docker run -d --name scholar-trace-pg -p 127.0.0.1:55439:5432 \
+  -e POSTGRES_USER=scholar_trace -e POSTGRES_PASSWORD=<密碼> -e POSTGRES_DB=scholar_trace postgres:16
+```
+
+`.env` 中對應填 `POSTGRES_PORT=55439`。容器內的 `POSTGRES_USER` 為超級用戶，已能建立測試資料庫。
+
+### LLM 環境變數
+
+`POST /drafts/analyze`、分析頁面與評測腳本用一個 OpenAI 相容的模型模擬宿主 Agent。設定只從環境變數讀取，**不要把金鑰寫進 `.env.example` 或提交到 Git**：
+
+| 變數 | 說明 |
+| --- | --- |
+| `SCHOLAR_TRACE_LLM_BASE_URL` | OpenAI 相容 API 位址，例如 `https://<host>/v1` |
+| `SCHOLAR_TRACE_LLM_API_KEY` | API 金鑰 |
+| `SCHOLAR_TRACE_LLM_MODEL` | 模型名稱 |
+| `SCHOLAR_TRACE_LLM_TIMEOUT` | 選填，單次請求逾時秒數，預設 120 |
+| `SCHOLAR_TRACE_RULES_DIR` | 選填，規則目錄，預設 `rules/` |
+
+建議把前三項寫在倉庫外的腳本（例如 `~/.config/scholar_trace/env.sh`），啟動前 `source`。模型須支援 `response_format={"type": "json_object"}`；輸出若夾雜 Markdown 代碼塊或 `<byte>` 之類雜訊會被清理，校驗失敗時帶錯誤重試一次。不設定 LLM 也能使用：宿主 Agent 經 adapter 提交分析、手動補記、核查與導出都不需要 LLM。
+
+## 啟動與演示
+
+```bash
+source ~/.config/scholar_trace/env.sh     # 只有使用分析頁面時需要
+.venv/bin/python manage.py runserver 127.0.0.1:8000
+```
+
+`DJANGO_DEBUG=true` 時由 runserver 提供本地 CSS／JS；頁面不使用 CDN。開啟 <http://127.0.0.1:8000/>：
+
+1. 「新建項目」：填名稱、類型和課程要求。
+2. 項目頁 →「分析一次 AI 請求」：輸入例如「整理所提供文獻的對比，並潤色已完成的論文第 2 節」與工作背景，等待模型分析。
+3. 確認面板：取消不採用的工作；可更正類別、條款、理由與核查項；選「部分採用」時須把範圍改為實際部分（例如「第 2 節前兩段」），再按「確認入庫」。
+4. 記錄詳情：逐項勾選核查項，勾選即保存，標題顯示「已檢查 1／2 項」；修改內容、類別、範圍或條款會重設全部核查項。
+5. 項目頁用「只看待核查」篩選剩餘事項，最後「預覽使用說明」或下載 Markdown／JSON。
+
+另可「手動補記」未經 Agent 接入的 AI 工作。未確認的候選分析只保存在服務程序記憶體中，重啟後需重新提交。
+
+### 宿主 Agent 接入
+
+服務啟動後，宿主 Agent 用 adapter 取得分析指令並提交結果（預設連 `http://127.0.0.1:8000`，可用 `--server` 或 `SCHOLAR_TRACE_URL` 指定）：
+
+```bash
+.venv/bin/python -m apps.extraction.adapter projects
+.venv/bin/python -m apps.extraction.adapter prompt --project <項目 ID>
+.venv/bin/python -m apps.extraction.adapter rules            # 離線列出可引用的條款
+.venv/bin/python -m apps.extraction.adapter submit --project <項目 ID> --file analysis.json --agent-name codex
+```
+
+`submit` 輸出分析摘要和確認頁連結；校驗失敗時以退出碼 2 列出欄位錯誤，Agent 修正後重新提交。給宿主 Agent 的使用規則見 `skills/scholar-trace/SKILL.md`。
+
+### JSON 接口
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET`／`POST /projects`、`GET /projects/{id}` | 項目列表、新建、讀取 |
+| `GET /projects/{id}/analysis-prompt` | 給宿主 Agent 的分析指令 |
+| `POST /drafts` | 提交 Agent 分析，校驗並暫存候選 |
+| `POST /drafts/analyze` | 傳入 `request`、`context`，由服務端呼叫 LLM 產生草稿（演示用） |
+| `GET /drafts/{operation_id}` | 讀取候選工作 |
+| `POST /records/confirm` | 確認採用，建立正式記錄 |
+| `GET /projects/{id}/records` | 查詢；參數 `work_type`、`mapping_status`、`review_status`（含 `unchecked`）、`q` |
+| `POST /records/manual` | 手動補記 |
+| `GET`／`PATCH`／`DELETE /records/{id}` | 讀取、修改（需 `expected_version`）、刪除 |
+| `POST /records/{id}/review-items` | 新增核查項 |
+| `PATCH`／`DELETE /records/{id}/review-items/{item_id}` | 修改文字／備註或勾選、刪除 |
+| `GET /projects/{id}/export?format=markdown｜json` | 導出；加 `download=1` 下載 |
+
+寫入請求須使用 `Content-Type: application/json`。錯誤回覆格式為 `{"error", "message", "errors": [{"loc", "msg"}]}`；版本衝突與重試內容不同回覆 409。
+
+### 評測案例
+
+`tests/cases/` 有 10 個端到端案例，評測方式見 `scripts/run_cases.py`。
 
 ## 備份
 
