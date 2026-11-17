@@ -6,10 +6,12 @@ Templates and Python strings are written in Simplified Chinese. The cookie
 * ``hant``: Simplified text is converted with OpenCC ``s2twp``.
 * ``hans``: any leftover Traditional text is converted with OpenCC ``t2s``.
 
-Only HTML *text nodes* are converted. Tags, attribute values (``value``, ``href``,
-``data-*`` ...), comments and the contents of ``<script>``, ``<style>``, ``<pre>``,
-``<code>`` and ``<textarea>`` are copied byte for byte, so pre-filled form values
-are submitted unchanged and never look like a content edit.
+Only HTML *text nodes* and a whitelist of display-only attributes (``placeholder``,
+``title``, ``aria-label``, ``alt``, ``data-confirm``, ``data-busy``) are converted.
+Everything else (tags, ``value``, ``href``, ``class``, other ``data-*``, comments and
+the contents of ``<script>``, ``<style>``, ``<pre>``, ``<code>`` and ``<textarea>``)
+is copied byte for byte, so pre-filled form values are submitted unchanged and never
+look like a content edit.
 """
 import re
 
@@ -43,8 +45,39 @@ _TOKEN = re.compile(
     )""",
     re.DOTALL | re.IGNORECASE | re.VERBOSE,
 )
+CONVERTED_ATTRS = frozenset(
+    {"placeholder", "title", "aria-label", "alt", "data-confirm", "data-busy"})
+# One attribute: name, optional "= value". Matching is sequential, so text that looks
+# like an attribute inside a quoted value is never seen as one.
+_ATTR = re.compile(r"""([^\s"'<>/=]+)(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'>]+)""")
+_START_TAG = re.compile(r"""<[a-zA-Z][^\s/>]*(?:"[^"]*"|'[^']*'|[^'">])*>""")
 _HTML_TAG = re.compile(r"<html\b((?:\"[^\"]*\"|'[^']*'|[^'\">])*)>", re.IGNORECASE)
 _DATA_SCRIPT = re.compile(r"""\sdata-script\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""", re.IGNORECASE)
+
+
+def _convert_attrs(tag, conv):
+    """Convert whitelisted quoted attribute values of one start tag."""
+    if tag.isascii():
+        return tag
+    name_end = re.match(r"<[^\s/>]+", tag).end()
+
+    def repl(match):
+        name, eq, value = match.groups()
+        if name.lower() not in CONVERTED_ATTRS or value[0] not in "\"'":
+            return match.group(0)
+        return name + eq + value[0] + conv.convert(value[1:-1]) + value[0]
+
+    return tag[:name_end] + _ATTR.sub(repl, tag[name_end:])
+
+
+def _convert_token(token, conv):
+    if token.startswith("<!") or token.startswith("<?") or token.startswith("</"):
+        return token
+    if token[1:2].isalpha():
+        # For raw blocks (textarea ...) only the start tag is touched, never the content.
+        start = _START_TAG.match(token)
+        return _convert_attrs(start.group(0), conv) + token[start.end():]
+    return token
 
 
 def convert_html(html, script):
@@ -54,7 +87,7 @@ def convert_html(html, script):
     for match in _TOKEN.finditer(html):
         text = html[pos:match.start()]
         out.append(conv.convert(text) if not text.isascii() else text)
-        out.append(match.group(0))  # tag / raw block: untouched
+        out.append(_convert_token(match.group(0), conv))
         pos = match.end()
     tail = html[pos:]
     out.append(conv.convert(tail) if not tail.isascii() else tail)
