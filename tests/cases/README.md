@@ -93,3 +93,26 @@
 - 分类：`work_type` 正确率（对应 PLAN 的工作类别召回率目标 ≥ 95%）。
 - 条款：`required` 命中率、错引数（其中 forbidden 数）；条款匹配准确率 = 无漏引且无错引的活动数 / 已对齐活动数（目标 ≥ 90%）。
 - 流程：确认后断言与 `review_steps` 断言的通过数。
+
+## 报告中的 transcript
+
+`scripts/run_cases.py` 的报告 JSON 里，每次运行（`results[]`）带一个 `transcript` 字段：按发生顺序排列的步骤列表，供评测页面像聊天记录一样回放。每一步：
+
+```json
+{"step": 1, "role": "system|user|assistant|validator|sim_user|app",
+ "kind": "prompt|request|response|validation|confirm|records|review|export",
+ "content": "原文或一句话描述", "data": {} , "ok": true, "check_names": ["..."], "ts": "ISO 8601"}
+```
+
+| role / kind | 内容 |
+| --- | --- |
+| `system` / `prompt` | 发给模型的 system 消息原文 |
+| `user` / `request` | 发给模型的 user 消息原文（项目背景 + 用户请求）；校验失败重试时，回传给模型的校验错误也是一条 `user/request`，`data` 为 `{"correction": true, "attempt": n}` |
+| `assistant` / `response` | 模型回复原文，`data` 为解析出的 JSON（解析失败为 `null`）；重试时每一轮一条 |
+| `validator` / `validation` | 每轮校验结果，`ok` 为是否通过，`data` 为 `{"attempt", "ok", "errors"}` |
+| `sim_user` / `confirm` | 模拟用户的确认，例如「采用第 2 项（部分采用，范围『第 2 節前兩段』），不采用第 1 项」；`data` 含 `adopt`（`activity_index` 为分析结果中的 0 起下标）、`reject`、`not_adopted` |
+| `app` / `records` | 入库结果，`data.records` 为记录摘要 |
+| `sim_user` / `review` | 每个 `review_steps` 的动作（勾选、取消、修改记录、查看状态、导出），`data` 含原步骤 |
+| `app` / `review`、`app` / `export` | 系统回应：核查状态变化，或导出内容（`content` 为导出全文） |
+
+`check_names` 是这一步产生的判分检查名，与 `checks[].name` 一致：分析判分挂在最后一轮 `assistant/response`，`analysis.valid` 挂在最后一轮 `validation`，`confirm.saved` 与 `after_confirm.*` 挂在 `app/records`，`review_steps[i].*` 挂在第 i 步的 app 回应，运行异常记为一条带 `runner.exception` 的 app 步骤。`ok` 是这些检查的汇总（全部通过为 `true`），没有检查时为 `null`（`validation` 步骤始终为校验结果）。mock 模式同样生成 transcript，模型回复取自 fixture。报告写出前会把 API key 和 base URL 替换为 `***`，transcript 也在其中。

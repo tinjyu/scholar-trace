@@ -201,6 +201,40 @@ class LLMTests(SimpleTestCase):
         self.assertEqual(len(seen[1]), 4)
         self.assertIn("guide.made_up", seen[1][-1]["content"])
 
+    def test_on_event_records_the_conversation_in_order(self):
+        outputs = iter([fixture("invented_rule.json"), fixture("noisy_output.txt")])
+        seen, events = [], []
+
+        def complete(messages):
+            seen.append([dict(m) for m in messages])
+            return next(outputs)
+
+        outcome = llm.analyze(FakeProject(), self.catalog, "幫我除錯", complete=complete,
+                              on_event=events.append)
+        self.assertIsNotNone(outcome.analysis)
+        kinds = [(e["type"], e.get("role"), e["attempt"]) for e in events]
+        self.assertEqual(kinds, [("message", "system", 0), ("message", "user", 0),
+                                 ("response", None, 1), ("validation", None, 1),
+                                 ("message", "user", 1), ("response", None, 2),
+                                 ("validation", None, 2)])
+        # Events carry exactly the texts sent to and received from the model.
+        self.assertEqual([events[0]["content"], events[1]["content"]],
+                         [m["content"] for m in seen[0]])
+        self.assertEqual(events[4]["content"], seen[1][-1]["content"])
+        self.assertTrue(events[4]["correction"])
+        self.assertEqual(events[2]["content"], outcome.raw_outputs[0])
+        self.assertFalse(events[3]["ok"])
+        self.assertEqual(events[3]["errors"], outcome.errors[0])
+        self.assertTrue(events[6]["ok"])
+
+    def test_no_correction_event_after_last_attempt(self):
+        events = []
+        llm.analyze(FakeProject(), self.catalog, "x", complete=lambda m: "not json",
+                    on_event=events.append)
+        self.assertEqual([e["type"] for e in events],
+                         ["message", "message", "response", "validation", "message",
+                          "response", "validation"])
+
     def test_gives_up_after_two_attempts(self):
         outcome = llm.analyze(FakeProject(), self.catalog, "x", complete=lambda m: "not json")
         self.assertIsNone(outcome.analysis)

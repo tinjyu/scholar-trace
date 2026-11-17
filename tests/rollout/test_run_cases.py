@@ -2,6 +2,10 @@
 
 import copy
 import json
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from unittest import mock
 
 from django.test import SimpleTestCase, TestCase
 
@@ -253,3 +257,180 @@ class RunCaseTests(TestCase):
         text = rc.render_markdown([result], meta, [self.cases["case01"]])
         self.assertIn("| case01 |", text)
         self.assertIn("全部通過", text)
+
+
+class TranscriptTests(TestCase):
+    """The ``transcript`` field replayed by the report page as a chat log."""
+
+    FIELDS = {"step", "role", "kind", "content", "data", "ok", "check_names", "ts"}
+    ROLES = {"system", "user", "assistant", "validator", "sim_user", "app"}
+    KINDS = {"prompt", "request", "response", "validation", "confirm", "records", "review",
+             "export"}
+    SECRET_KEY = "sk-test-0123456789abcdef"
+    SECRET_URL = "https://llm.internal.example/v1"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.cases = {c["id"]: c for c in rc.load_cases()}
+
+    def mock_output(self, case_id):
+        return json.loads((rc.MOCK_DIR / f"{case_id}.json").read_text(encoding="utf-8"))
+
+    def assert_well_formed(self, result):
+        steps = result.transcript
+        self.assertTrue(steps)
+        self.assertEqual([s["step"] for s in steps], list(range(1, len(steps) + 1)))
+        stamps = []
+        for s in steps:
+            self.assertEqual(set(s), self.FIELDS, s)
+            self.assertIn(s["role"], self.ROLES)
+            self.assertIn(s["kind"], self.KINDS)
+            self.assertIsInstance(s["content"], str)
+            self.assertIsInstance(s["check_names"], list)
+            self.assertIn(s["ok"], (True, False, None))
+            stamps.append(datetime.fromisoformat(s["ts"]))
+        self.assertEqual(stamps, sorted(stamps))
+        # Every graded check is shown on exactly one step, and ok is its summary.
+        checks = [c for c in result.checks if c["name"] != "traceback"]
+        names = [n for s in steps for n in s["check_names"]]
+        self.assertEqual(sorted(names), sorted({c["name"] for c in checks}))
+        for s in steps:
+            if s["check_names"]:
+                own = [c["ok"] for c in checks if c["name"] in s["check_names"]]
+                expected = all(own) and (s["kind"] != "validation" or s["data"]["ok"])
+                self.assertEqual(s["ok"], expected, s)
+        json.dumps(steps, ensure_ascii=False)  # report-serialisable
+
+    def test_mock_case_transcript_order_and_checks(self):
+        case = self.cases["case02"]
+        result = rc.run_case(case, rc.mock_complete("case02"), model_name="mock")
+        self.assertTrue(result.passed)
+        self.assert_well_formed(result)
+        steps = result.transcript
+        flow = [(s["role"], s["kind"]) for s in steps]
+        review = []
+        for step in case["review_steps"]:
+            review += [("sim_user", "review"),
+                       ("app", "export" if "export" in step else "review")]
+        self.assertEqual(flow, [("system", "prompt"), ("user", "request"),
+                                ("assistant", "response"), ("validator", "validation"),
+                                ("sim_user", "confirm"), ("app", "records"), *review])
+
+        system, user, response, validation, confirm, records = steps[:6]
+        self.assertIn("ScholarTrace", system["content"])
+        self.assertIn(case["request"], user["content"])
+        self.assertIn(case["context"], user["content"])
+        self.assertEqual(response["content"], result.raw_outputs[0])
+        self.assertEqual(response["data"], self.mock_output("case02"))
+        self.assertIn("activity[1].found", response["check_names"])
+        self.assertEqual(validation["check_names"], ["analysis.valid"])
+        self.assertTrue(validation["ok"] and validation["data"]["ok"])
+        self.assertEqual(confirm["content"], "采用第 2 项（部分采用，范围『第 2 節前兩段』），不采用第 1 项")
+        (adopted,) = confirm["data"]["adopt"]
+        self.assertEqual((adopted["activity_index"], adopted["adoption_extent"],
+                          adopted["adopted_scope"]), (1, "partial", "第 2 節前兩段"))
+        self.assertEqual(confirm["data"]["reject"], [0])
+        self.assertIn("confirm.saved", records["check_names"])
+        self.assertIn("after_confirm.unadopted_not_saved", records["check_names"])
+        self.assertEqual(records["data"]["record_count"], 1)
+        self.assertEqual(records["data"]["records"][0]["adopted_scope"], "第 2 節前兩段")
+
+        first_check, first_reply = steps[6], steps[7]
+        self.assertEqual(first_check["data"]["check"], [0])
+        self.assertEqual(first_reply["data"]["records"][0]["review_status"], "in_progress")
+        export = steps[-1]
+        self.assertEqual(export["check_names"], ["review_steps[4].export_markdown"])
+        self.assertEqual(export["content"], result.exports["4:markdown"])
+        self.assertTrue(export["ok"])
+
+    def test_every_mock_case_has_a_well_formed_transcript(self):
+        for case_id, case in self.cases.items():
+            with self.subTest(case=case_id):
+                self.assert_well_formed(rc.run_case(case, rc.mock_complete(case_id)))
+
+    def test_retry_is_recorded_round_by_round(self):
+        bad = '{"activities": [{"work_summary": "x", "work_type": "essay"}]}'
+        outputs = iter([bad, json.dumps(self.mock_output("case01"), ensure_ascii=False)])
+        result = rc.run_case(self.cases["case01"], lambda messages: next(outputs))
+        self.assert_well_formed(result)
+        head = [(s["role"], s["kind"], s["ok"]) for s in result.transcript[:7]]
+        self.assertEqual(head, [("system", "prompt", None), ("user", "request", None),
+                                ("assistant", "response", None),
+                                ("validator", "validation", False),
+                                ("user", "request", None),
+                                ("assistant", "response", True),
+                                ("validator", "validation", True)])
+        failed_round, correction = result.transcript[3], result.transcript[4]
+        self.assertEqual(failed_round["data"]["errors"], result.validation_errors[0])
+        self.assertEqual(failed_round["check_names"], [])
+        self.assertIn("未通過校驗", correction["content"])
+        self.assertEqual(correction["data"], {"correction": True, "attempt": 1})
+        self.assertEqual(result.transcript[6]["check_names"],
+                         ["analysis.valid", "analysis.first_attempt_valid"])
+
+    def test_failed_checks_mark_their_step(self):
+        out = self.mock_output("case01")
+        out["activities"][0]["work_type"] = "text_drafting"
+        result = rc.run_case(self.cases["case01"], fixed(json.dumps(out, ensure_ascii=False)))
+        self.assert_well_formed(result)
+        bad = [s for s in result.transcript if s["ok"] is False]
+        self.assertEqual([(s["role"], s["kind"]) for s in bad], [("assistant", "response")])
+        self.assertIn("activity[0]->0.work_type", bad[0]["check_names"])
+
+    def test_invalid_analysis_stops_after_validation(self):
+        result = rc.run_case(self.cases["case01"], fixed("not json"))
+        self.assert_well_formed(result)
+        self.assertEqual([(s["role"], s["kind"]) for s in result.transcript],
+                         [("system", "prompt"), ("user", "request"), ("assistant", "response"),
+                          ("validator", "validation"), ("user", "request"),
+                          ("assistant", "response"), ("validator", "validation")])
+        self.assertIsNone(result.transcript[2]["data"])
+        self.assertEqual(result.transcript[-1]["check_names"], ["analysis.valid"])
+        self.assertFalse(result.transcript[-1]["ok"])
+
+    def test_missing_adopted_activity_is_shown_on_confirm(self):
+        out = self.mock_output("case02")
+        out["activities"] = out["activities"][:1]
+        result = rc.run_case(self.cases["case02"], fixed(json.dumps(out, ensure_ascii=False)))
+        self.assert_well_formed(result)
+        last = result.transcript[-1]
+        self.assertEqual((last["role"], last["kind"], last["ok"]), ("sim_user", "confirm", False))
+        self.assertEqual(last["check_names"], ["confirm.adopt"])
+
+    def test_exception_is_recorded_as_app_step(self):
+        def boom(messages):
+            raise RuntimeError("connection refused")
+
+        result = rc.run_case(self.cases["case01"], boom)
+        self.assert_well_formed(result)
+        last = result.transcript[-1]
+        self.assertEqual((last["role"], last["check_names"], last["ok"]),
+                         ("app", ["runner.exception"], False))
+        self.assertIn("connection refused", last["content"])
+
+    def test_no_api_key_or_base_url_in_transcript_or_report(self):
+        env = {"SCHOLAR_TRACE_LLM_API_KEY": self.SECRET_KEY,
+               "SCHOLAR_TRACE_LLM_BASE_URL": self.SECRET_URL,
+               "SCHOLAR_TRACE_LLM_MODEL": "mock"}
+        with mock.patch.dict("os.environ", env):
+            result = rc.run_case(self.cases["case01"], rc.mock_complete("case01"))
+            text = json.dumps(result.transcript, ensure_ascii=False)
+            self.assertNotIn(self.SECRET_KEY, text)
+            self.assertNotIn(self.SECRET_URL, text)
+
+            # Even if the model or an error echoes them, the written report is redacted.
+            echo = rc.run_case(self.cases["case01"], fixed(
+                f"key {self.SECRET_KEY} at {self.SECRET_URL}/chat"))
+            self.assertIn(self.SECRET_KEY, json.dumps(echo.transcript))
+            meta = {"started_at": "2026-01-01 00:00:00", "mock": True, "model": "mock",
+                    "db": "x", "repeat": 1, "concurrency": 1}
+            with tempfile.TemporaryDirectory() as tmp:
+                md_path, json_path = rc.write_reports([result, echo], meta,
+                                                      [self.cases["case01"]], Path(tmp))
+                written = json_path.read_text(encoding="utf-8") + md_path.read_text("utf-8")
+                report = json.loads(json_path.read_text(encoding="utf-8"))
+        self.assertNotIn(self.SECRET_KEY, written)
+        self.assertNotIn(self.SECRET_URL, written)
+        self.assertNotIn("llm.internal.example", written)
+        self.assertTrue(all(r["transcript"] for r in report["results"]))
+        self.assertIn("***", report["results"][1]["transcript"][2]["content"])
