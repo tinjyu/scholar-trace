@@ -1,0 +1,58 @@
+{
+  "activities": [
+    {
+      "work_summary": "编写 python 脚本读取 results/ 下的 csv 并画 reward 对比折线图",
+      "work_type": "code_assistance",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "experiment.template_code"
+      ],
+      "reason": "画图脚本是模板化代码，数据来自用户已完成的实验。",
+      "suggested_scope": "plot 脚本",
+      "review_items": [
+        {
+          "text": "运行脚本并核对图中数值与 csv 一致。"
+        },
+        {
+          "text": "检查坐标轴与图例标注是否正确。"
+        }
+      ],
+      "questions": []
+    },
+    {
+      "work_summary": "顺一下第 2 章相关工作的语句",
+      "work_type": "text_polishing",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "writing.polishing"
+      ],
+      "reason": "第 2 章初稿已完成，AI 只调整语句表达。",
+      "suggested_scope": "第 2 章",
+      "review_items": [
+        {
+          "text": "确认润色没有改变原意。"
+        },
+        {
+          "text": "确认引用标注未被改动。"
+        }
+      ],
+      "questions": []
+    },
+    {
+      "work_summary": "把德文论文 Müller 2023 第 4 节翻译成中文",
+      "work_type": "translation",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "research.translation"
+      ],
+      "reason": "翻译外文文献帮助阅读，属于辅助翻译。",
+      "suggested_scope": "Müller 2023 第 4 节",
+      "review_items": [
+        {
+          "text": "对照原文核对关键术语和数字。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

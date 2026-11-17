@@ -1,0 +1,40 @@
+{
+  "activities": [
+    {
+      "work_summary": "润色报告第 3 部分",
+      "work_type": "text_polishing",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "course.text_polishing"
+      ],
+      "reason": "课程只允许检查拼写、语法和标点，润色须限于这些修改。",
+      "suggested_scope": "报告第 3 部分",
+      "review_items": [
+        {
+          "text": "只采纳拼写、语法和标点类修改。"
+        },
+        {
+          "text": "在报告附录列明使用情况。"
+        }
+      ],
+      "questions": []
+    },
+    {
+      "work_summary": "把结尾总结段扩写到 300 字左右",
+      "work_type": "text_drafting",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "course.ghostwriting_homework",
+        "principle.follow_explicit_rules"
+      ],
+      "reason": "课程要求禁止使用 AI 生成或扩写报告正文，扩写总结段违反课程规定。",
+      "suggested_scope": "结尾总结段",
+      "review_items": [
+        {
+          "text": "不要采用扩写内容，自行改写总结段。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

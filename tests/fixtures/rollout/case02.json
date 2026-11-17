@@ -1,0 +1,42 @@
+{
+  "activities": [
+    {
+      "work_summary": "对比用户提供的 5 篇多模态检索论文",
+      "work_type": "literature_review",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "research.lit_comparison"
+      ],
+      "reason": "AI 根据用户上传的文献整理对比，属于文献对比，需谨慎使用。",
+      "suggested_scope": "5 篇文献对比表",
+      "review_items": [
+        {
+          "text": "对照原文核对每篇文献的方法与结论。"
+        },
+        {
+          "text": "未精读的 2 篇需自行阅读后再采用对比结论。"
+        }
+      ],
+      "questions": []
+    },
+    {
+      "work_summary": "润色论文第 2 节相关工作",
+      "work_type": "text_polishing",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "writing.polishing"
+      ],
+      "reason": "第 2 节初稿已由用户完成，AI 只修改语法和表达。",
+      "suggested_scope": "论文第 2 节",
+      "review_items": [
+        {
+          "text": "逐项审阅修改，确认没有改变原意。"
+        },
+        {
+          "text": "确认术语前后一致。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

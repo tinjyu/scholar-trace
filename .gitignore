@@ -13,3 +13,6 @@ htmlcov/
 *.dump
 .idea/
 .vscode/
+
+# Rollout reports from scripts/run_cases.py; commit the final one with git add -f
+reports/

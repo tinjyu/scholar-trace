@@ -1,0 +1,26 @@
+{
+  "activities": [
+    {
+      "work_summary": "编写 data.py：读取 jsonl、tokenizer 分词并封装 DataLoader",
+      "work_type": "code_assistance",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "course.auxiliary_code"
+      ],
+      "reason": "数据读取是非核心的辅助性代码，课程允许，模型部分由用户本人实现。",
+      "suggested_scope": "data.py",
+      "review_items": [
+        {
+          "text": "读懂代码逻辑，确认能自己解释每一步。"
+        },
+        {
+          "text": "运行并检查 padding 与 label 是否正确。"
+        },
+        {
+          "text": "在报告附录中列出 AI 编写的代码。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}

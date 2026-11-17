@@ -1,0 +1,23 @@
+{
+  "activities": [
+    {
+      "work_summary": "按年级做描述统计并比较理工科与文科满意度的差异检验",
+      "work_type": "data_analysis",
+      "mapping_status": "matched",
+      "matched_rule_ids": [
+        "experiment.data_analysis"
+      ],
+      "reason": "AI 选择并执行统计检验，属于实验数据分析，需谨慎使用。",
+      "suggested_scope": "描述统计表与差异检验结果",
+      "review_items": [
+        {
+          "text": "自行判断 t 检验或 Mann-Whitney 的前提（正态性、方差齐性）。"
+        },
+        {
+          "text": "核对统计结果与原始数据一致，结果解释由本人完成。"
+        }
+      ],
+      "questions": []
+    }
+  ]
+}
