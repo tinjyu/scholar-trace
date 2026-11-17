@@ -93,6 +93,7 @@ def result_page(request, name, case_id, run):
         "name": name, "meta": report.get("meta", {}), "result": result,
         "case": evals.case_view(evals.cases_by_id().get(case_id)),
         "checks": checks, "failed_count": sum(1 for c in checks if not c.get("ok")),
+        "passed_count": sum(1 for c in checks if c.get("ok")),
         "raw_outputs": evals.raw_outputs(result),
         "activities": evals.activity_views(result),
         "validation_errors": evals.pretty(result.get("validation_errors") or []),
