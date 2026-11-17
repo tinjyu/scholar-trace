@@ -67,7 +67,7 @@
 {% if rows %}
 <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>工作内容</th><th>类别</th><th>条款</th><th style="width:200px">核查进度</th><th>发生时间</th></tr></thead>
+    <thead><tr><th>工作内容</th><th>类别</th><th>条款</th><th style="width:230px">核查进度</th><th>发生时间</th></tr></thead>
     <tbody>{% for row in rows %}{% with r=row.record %}
       <tr>
         <td><a class="primary" href="{% url 'ui-record' r.id %}">{{ r.work_summary }}</a>
@@ -76,7 +76,7 @@
         <td><span class="badge status-{{ r.mapping_status }}"><span class="dot"></span>{{ r.get_mapping_status_display }}</span></td>
         <td>
           <div class="progress" data-status="{{ row.progress.status }}"><span class="progress-track"><span class="progress-fill" style="width:{% widthratio row.progress.checked row.progress.total 100 %}%"></span></span></div>
-          <div class="subtle tabular" style="margin-top: 6px">已检查 {{ row.progress.checked }}／{{ row.progress.total }} 项 · {{ row.progress.label }}</div>
+          <div class="subtle tabular nowrap" style="margin-top: 6px">已检查 {{ row.progress.checked }}／{{ row.progress.total }} 项 · {{ row.progress.label }}</div>
         </td>
         <td class="subtle tabular nowrap">{{ r.occurred_at|date:"Y-m-d H:i" }}</td>
       </tr>{% endwith %}{% endfor %}
