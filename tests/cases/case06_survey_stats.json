@@ -85,7 +85,7 @@
   },
   "review_steps": [
     {
-      "record": 0,
+      "record": "all",
       "check": "all"
     },
     {
