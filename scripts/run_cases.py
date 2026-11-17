@@ -290,6 +290,88 @@ def analysis_metrics(case: dict, activities: list[dict], mapping: dict[int, list
 Complete = Callable[[list[dict]], str]
 
 
+def _now() -> str:
+    return datetime.now().astimezone().isoformat(timespec="milliseconds")
+
+
+class Transcript:
+    """Ordered steps of one run, replayed as a chat log by the report page.
+
+    Each step is ``{"step", "role", "kind", "content", "data", "ok",
+    "check_names", "ts"}`` (tests/cases/README.md「transcript」). Checks added
+    to the grade while a step is open belong to that step: ``check_names``
+    lists them and ``ok`` is their conjunction (``None`` without checks).
+    """
+
+    def __init__(self, grade: "Grade"):
+        self.grade = grade
+        self.steps: list[dict] = []
+        self._open: Optional[tuple[dict, int]] = None
+
+    def add(self, role: str, kind: str, content: str, data: Any = None, *,
+            ok: Optional[bool] = None, collect: bool = False) -> dict:
+        """Append a step; with ``collect`` it owns the checks graded until the next step."""
+        self.close()
+        step = {"step": len(self.steps) + 1, "role": role, "kind": kind,
+                "content": content, "data": data, "ok": ok, "check_names": [], "ts": _now()}
+        self.steps.append(step)
+        if collect:
+            self._open = (step, len(self.grade.checks))
+        return step
+
+    def close(self) -> None:
+        if self._open is None:
+            return
+        step, start = self._open
+        self._open = None
+        checks = self.grade.checks[start:]
+        if not checks:
+            return
+        names = list(dict.fromkeys(c.name for c in checks))
+        step["check_names"] = step["check_names"] + [n for n in names
+                                                     if n not in step["check_names"]]
+        own = all(c.ok for c in checks)
+        step["ok"] = own if step["ok"] is None else (step["ok"] and own)
+
+    def llm_event(self, event: dict) -> None:
+        """``on_event`` hook for apps.extraction.llm.analyze."""
+        from apps.extraction.validator import AnalysisError, extract_json_object
+
+        kind = event["type"]
+        if kind == "message":
+            if event["role"] == "system":
+                self.add("system", "prompt", event["content"])
+            else:
+                data = ({"correction": True, "attempt": event["attempt"]}
+                        if event.get("correction") else None)
+                self.add("user", "request", event["content"], data)
+        elif kind == "response":
+            try:
+                parsed = extract_json_object(event["content"])
+            except AnalysisError:
+                parsed = None
+            self.add("assistant", "response", event["content"], parsed, collect=True)
+        elif kind == "validation":
+            errors = event.get("errors") or []
+            if event["ok"]:
+                content = f"第 {event['attempt']} 次输出通过校验"
+            else:
+                content = f"第 {event['attempt']} 次输出未通过校验：" + "；".join(
+                    f"{'.'.join(str(p) for p in e.get('loc', [])) or '(root)'}：{e.get('msg')}"
+                    for e in errors)
+            self.add("validator", "validation", content,
+                     {"attempt": event["attempt"], "ok": event["ok"], "errors": errors},
+                     ok=bool(event["ok"]))
+
+    def reopen_last(self, kind: str) -> None:
+        """Attach the checks graded next to the latest step of ``kind``."""
+        self.close()
+        for step in reversed(self.steps):
+            if step["kind"] == kind:
+                self._open = (step, len(self.grade.checks))
+                return
+
+
 @dataclass
 class RunResult:
     case_id: str
@@ -303,6 +385,7 @@ class RunResult:
     metrics: dict = field(default_factory=dict)
     records: list[dict] = field(default_factory=list)
     exports: dict = field(default_factory=dict)
+    transcript: list[dict] = field(default_factory=list)
     error: str = ""
     seconds: float = 0.0
 
@@ -335,6 +418,9 @@ def run_case(case: dict, complete: Complete, *, model_name: str = "", run: int =
     started = time.monotonic()
     result = RunResult(case_id=case["id"], run=run)
     grade = Grade()
+    transcript = Transcript(grade)
+    result.transcript = transcript.steps
+    phase = "response"  # transcript kind for an unexpected exception
     try:
         catalog = load_catalog()
         refs = catalog.refs()
@@ -348,13 +434,15 @@ def run_case(case: dict, complete: Complete, *, model_name: str = "", run: int =
 
         # 1. Analysis and validation (llm.analyze retries once on errors).
         outcome = llm.analyze(project, catalog, case["request"], case.get("context", ""),
-                              complete=complete, model_name=model_name)
+                              complete=complete, model_name=model_name,
+                              on_event=transcript.llm_event)
         result.raw_outputs = outcome.raw_outputs
         result.validation_errors = outcome.errors
+        transcript.reopen_last("validation")
         if not grade.add("analysis.valid", outcome.analysis is not None,
                          f"{outcome.attempts} 次嘗試" + (f"，錯誤 {outcome.errors[-1]}"
                                                        if outcome.errors else "")):
-            return _finish(result, grade, started)
+            return _finish(result, grade, started, transcript)
         if outcome.attempts > 1:
             grade.add("analysis.first_attempt_valid", True,
                       f"首次輸出未通過校驗，重試後通過：{outcome.errors[0]}")
@@ -365,6 +453,7 @@ def run_case(case: dict, complete: Complete, *, model_name: str = "", run: int =
         result.activities = [a.model_dump(mode="json", exclude={"rules"}) for a in draft.activities]
 
         # 2. Grade the extraction.
+        transcript.reopen_last("response")
         mapping = grade_analysis(case, result.activities, grade)
         result.alignment = {str(k): v for k, v in mapping.items()}
         result.metrics = analysis_metrics(case, result.activities, mapping)
@@ -385,10 +474,16 @@ def run_case(case: dict, complete: Complete, *, model_name: str = "", run: int =
                     **(entry.get("overrides") or {}),
                 ))
         missing = [e["activity"] for e, ids in zip(conf.get("adopt", []), groups) if not ids]
+        phase = "confirm"
+        transcript.add("sim_user", "confirm",
+                       _confirm_text(draft, conf, groups, mapping, missing),
+                       _confirm_data(draft, conf, groups, mapping, missing), collect=True)
         if missing:
             grade.add("confirm.adopt", False,
                       f"採用的期望活動 {missing} 漏項，無法確認；後續步驟不執行")
-            return _finish(result, grade, started)
+            return _finish(result, grade, started, transcript)
+        phase = "records"
+        records_step = transcript.add("app", "records", "", None, collect=True)
         try:
             storage.confirm_draft(draft, Confirmation(
                 operation_id=draft.operation_id, project_id=project.id, activities=choices,
@@ -396,12 +491,20 @@ def run_case(case: dict, complete: Complete, *, model_name: str = "", run: int =
             store.mark_confirmed(draft.operation_id, [c.activity_id for c in choices])
             grade.add("confirm.saved", True, f"確認 {len(choices)} 項")
         except storage.ServiceError as exc:
+            records_step["content"] = f"入库失败：{exc.message}"
+            records_step["data"] = {"error": exc.code, "errors": exc.errors}
             grade.add("confirm.saved", False, f"{exc.message} {exc.errors}")
-            return _finish(result, grade, started)
+            return _finish(result, grade, started, transcript)
 
         # Record indices follow adopt order; split activities take consecutive slots.
         order = [rid for ids in groups for rid in ids]
         records = _records_by_id(project.id)
+        summaries = [_record_summary(n, records[rid]) for n, rid in enumerate(order)
+                     if rid in records]
+        records_step["content"] = f"已入库 {len(records)} 条记录：" + "；".join(
+            f"记录 {s['index'] + 1}「{s['work_summary']}」（{s['review_status']}，"
+            f"核查项 {s['review_items']} 个）" for s in summaries)
+        records_step["data"] = {"record_count": len(records), "records": summaries}
         after = case.get("expected_after_confirm", {})
         if "record_count" in after:
             grade.add("after_confirm.record_count", _in_range(len(records), after["record_count"]),
@@ -458,18 +561,20 @@ def run_case(case: dict, complete: Complete, *, model_name: str = "", run: int =
                 grade.add(label, not problems, "；".join(problems))
 
         # 4. Review steps.
+        phase = "review"
         for s, step in enumerate(case.get("review_steps", [])):
-            _run_step(s, step, order, project.id, refs, grade, result)
+            _run_step(s, step, order, project.id, refs, grade, result, transcript)
 
         result.records = [storage.serialize_record(_fresh(rid))
                           for rid in _records_by_id(project.id)]
-        return _finish(result, grade, started)
+        return _finish(result, grade, started, transcript)
     except Exception as exc:  # report and keep going with other cases
         result.error = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+        transcript.add("app", phase, f"运行异常：{result.error}", None, collect=True)
         grade.add("runner.exception", False, result.error)
         result.checks.append({"name": "traceback", "ok": False,
                               "detail": traceback.format_exc(limit=6)})
-        return _finish(result, grade, started)
+        return _finish(result, grade, started, transcript)
 
 
 def _pick_items(items: list, which) -> list:
@@ -486,12 +591,109 @@ def _pick_items(items: list, which) -> list:
     return picked
 
 
+def _confirm_data(draft, conf: dict, groups: list[list[str]], mapping: dict,
+                  missing: list[int]) -> dict:
+    """Structured confirmation choices; activity indices are 0-based draft positions."""
+    index = {str(a.id): j for j, a in enumerate(draft.activities)}
+    adopt = []
+    for entry, ids in zip(conf.get("adopt", []), groups):
+        for rid in ids:
+            adopt.append({
+                "activity_index": index[rid], "activity_id": rid,
+                "expected_activity": entry["activity"],
+                "adoption_extent": entry.get("adoption_extent", "full"),
+                "adopted_scope": entry.get("adopted_scope"),
+                "overrides": entry.get("overrides") or {},
+            })
+    adopted = {a["activity_index"] for a in adopt}
+    rejected = sorted({j for i in conf.get("reject", []) for j in mapping.get(i, [])} - adopted)
+    not_adopted = [j for j in range(len(draft.activities)) if j not in adopted]
+    return {"adopt": adopt, "reject": rejected, "not_adopted": not_adopted,
+            "missing_expected": missing}
+
+
+def _confirm_text(draft, conf: dict, groups: list[list[str]], mapping: dict,
+                  missing: list[int]) -> str:
+    from apps.contracts import ADOPTION_EXTENT_LABELS
+
+    data = _confirm_data(draft, conf, groups, mapping, missing)
+    if missing:
+        return (f"无法确认：要采用的期望活动 {missing} 在分析结果中找不到对应项"
+                f"（共 {len(draft.activities)} 项）")
+    parts = []
+    for a in data["adopt"]:
+        extent = ADOPTION_EXTENT_LABELS.get(a["adoption_extent"], a["adoption_extent"])
+        detail = extent + (f"，范围『{a['adopted_scope']}』" if a["adopted_scope"] else "")
+        if a["overrides"]:
+            detail += "，修改 " + "、".join(f"{k}={v}" for k, v in a["overrides"].items())
+        parts.append(f"采用第 {a['activity_index'] + 1} 项（{detail}）")
+    if data["not_adopted"]:
+        parts.append("不采用" + "、".join(f"第 {j + 1} 项" for j in data["not_adopted"]))
+    return "，".join(parts) if parts else "不采用任何一项"
+
+
+def _record_summary(n: int, record) -> dict:
+    from apps.storage import service as storage
+
+    progress = storage.review_progress(record)
+    return {
+        "index": n, "id": str(record.id), "work_summary": record.work_summary,
+        "work_type": record.work_type, "mapping_status": record.mapping_status,
+        "adoption_extent": record.adoption_extent, "adopted_scope": record.adopted_scope,
+        "rule_ids": [r.rule_id for r in record.rules.all()],
+        "review_status": progress["status"], "review_items": progress["total"],
+        "review_checked": progress["checked"],
+    }
+
+
+def _record_state(order: list[str], rid: str) -> dict:
+    from apps.storage import service as storage
+
+    record = _fresh(rid)
+    progress = storage.review_progress(record)
+    return {"index": order.index(rid) if rid in order else None, "id": rid,
+            "version": record.version, "review_status": progress["status"],
+            "review_checked": progress["checked"], "review_items": progress["total"]}
+
+
+def _state_text(states: list[dict]) -> str:
+    return "；".join(
+        f"记录 {'?' if s['index'] is None else s['index'] + 1}：{s['review_status']}"
+        f"（{s['review_checked']}/{s['review_items']}）" for s in states) or "没有记录"
+
+
+def _step_text(step: dict) -> str:
+    """One-line description of a review step as the simulated user's action."""
+    def target(index):
+        return "所有记录" if index == "all" else f"第 {index + 1} 条记录" \
+            if isinstance(index, int) else f"记录 {index}"
+
+    if "export" in step:
+        return f"导出项目使用说明（{step['export']}）"
+    if "patch_record" in step:
+        fields = "，".join(f"{k} 改为「{v}」" for k, v in step.get("fields", {}).items())
+        return f"修改{target(step['patch_record'])}：{fields}"
+    if "check" in step or "uncheck" in step:
+        verb = "勾选" if "check" in step else "取消勾选"
+        which = step["check"] if "check" in step else step["uncheck"]
+        items = "全部核查项" if which == "all" else "核查项 " + "、".join(
+            str(p + 1) for p in which)
+        return f"{verb}{target(step.get('record'))}的{items}"
+    if "expect_status" in step:
+        return f"查看{target(step['record']) if 'record' in step else '全部记录'}的核查状态"
+    return f"不支持的操作：{json.dumps(step, ensure_ascii=False)}"
+
+
 def _run_step(s: int, step: dict, order: list[str], project_id, refs, grade: Grade,
-              result: RunResult) -> None:
+              result: RunResult, transcript: Optional[Transcript] = None) -> None:
     from apps.contracts import RecordPatch, ReviewItemPatch
     from apps.storage import service as storage
 
     label = f"review_steps[{s}]"
+    transcript = transcript or Transcript(grade)
+    transcript.add("sim_user", "review", _step_text(step), {"review_step": s, **step})
+    reply = transcript.add("app", "export" if "export" in step else "review", "",
+                           {"review_step": s}, collect=True)
 
     def record_id(index) -> str:
         if index is None or not 0 <= index < len(order):
@@ -504,12 +706,22 @@ def _run_step(s: int, step: dict, order: list[str], project_id, refs, grade: Gra
             text = storage.export_project(project_id, fmt)
             result.exports[f"{s}:{fmt}"] = text
             missing = [t for t in step.get("expect_contains", []) if t not in text]
+            reply["content"] = text
+            reply["data"].update(format=fmt, expect_contains=step.get("expect_contains", []),
+                                 missing=missing)
             grade.add(f"{label}.export_{fmt}", not missing,
                       f"導出內容缺少 {missing}" if missing else "")
         elif "patch_record" in step:
             rid = record_id(step["patch_record"])
+            before = _record_state(order, rid)
             storage.update_record(rid, RecordPatch(expected_version=_fresh(rid).version,
                                                    **step["fields"]), refs)
+            after = _record_state(order, rid)
+            reply["content"] = (f"已更新记录 {after['index'] + 1}（版本 {before['version']} → "
+                                f"{after['version']}），核查状态 {before['review_status']} → "
+                                f"{after['review_status']}（{after['review_checked']}/"
+                                f"{after['review_items']}）")
+            reply["data"].update(before=before, after=after, fields=step["fields"])
             if "expect_status" in step:
                 _expect_status(label, step["expect_status"], [_fresh(rid)], grade)
             else:
@@ -524,27 +736,46 @@ def _run_step(s: int, step: dict, order: list[str], project_id, refs, grade: Gra
                 rids = list(order)
             else:
                 rids = [record_id(step.get("record"))]
+            changed, notes = [], []
             for rid in rids:
                 items = sorted(_fresh(rid).review_items.all(),
                                key=lambda i: (i.position, str(i.id)))
                 if not items:
+                    notes.append(f"记录 {order.index(rid) + 1} 没有核查项，跳过")
                     grade.add(f"{label}.skipped", True, "記錄沒有核查項，跳過勾選")
                     continue
                 for item in _pick_items(items, step["check"] if checked else step["uncheck"]):
                     storage.update_review_item(rid, item.id, ReviewItemPatch(
                         expected_version=_fresh(rid).version, checked=checked))
+                    changed.append({"record_index": order.index(rid), "position": item.position,
+                                    "text": item.text, "checked": checked})
+            states = [_record_state(order, rid) for rid in rids]
+            verb = "勾选" if checked else "取消勾选"
+            reply["content"] = "；".join(
+                [f"已{verb} {len(changed)} 个核查项", *notes]) + "。当前状态：" + _state_text(states)
+            reply["data"].update(items=changed, records=states)
         elif "expect_status" in step:
             if "record" in step:
-                records = [_fresh(record_id(step["record"]))]
+                rids = [record_id(step["record"])]
+                records = [_fresh(rids[0])]
             else:
                 records = list(storage.list_records(project_id))
+                rids = [str(r.id) for r in records]
+            states = [_record_state(order, rid) for rid in rids]
+            reply["content"] = "核查状态：" + _state_text(states)
+            reply["data"].update(records=states, expect_status=step["expect_status"])
             _expect_status(label, step["expect_status"], records, grade)
         else:
+            reply["content"] = "不支持的操作"
             grade.add(f"{label}.unsupported", False, f"不支援的步驟：{step}")
     except LookupError as exc:
+        reply["content"] = f"操作失败：{exc}"
         grade.add(label, False, str(exc))
     except storage.ServiceError as exc:
+        reply["content"] = f"操作失败：{exc.code}: {exc.message}"
+        reply["data"].update(error=exc.code, errors=exc.errors)
         grade.add(label, False, f"{exc.code}: {exc.message} {exc.errors}")
+    transcript.close()
 
 
 def _expect_status(label, expected, records, grade: Grade) -> None:
@@ -572,7 +803,10 @@ def _expect_status(label, expected, records, grade: Grade) -> None:
     grade.add(f"{label}.status", not problems, detail)
 
 
-def _finish(result: RunResult, grade: Grade, started: float) -> RunResult:
+def _finish(result: RunResult, grade: Grade, started: float,
+            transcript: Optional[Transcript] = None) -> RunResult:
+    if transcript is not None:
+        transcript.close()  # the open step owns the checks graded last
     result.checks = [asdict(c) for c in grade.checks] + [
         c for c in result.checks if c.get("name") == "traceback"]
     result.passed = grade.passed and not result.error
@@ -762,9 +996,14 @@ def render_markdown(results: list[RunResult], meta: dict, cases: list[dict]) -> 
 
 
 def redact_secrets(text: str) -> str:
-    """Keep the API key out of reports even if an error message echoes it."""
-    secret = os.environ.get("SCHOLAR_TRACE_LLM_API_KEY", "").strip()
-    return text.replace(secret, "***") if len(secret) >= 8 else text
+    """Keep the API key and base URL out of reports (including transcripts),
+    even if an error message echoes them."""
+    for name in ("SCHOLAR_TRACE_LLM_API_KEY", "SCHOLAR_TRACE_LLM_BASE_URL"):
+        secret = os.environ.get(name, "").strip()
+        for value in (secret, secret.rstrip("/")):
+            if len(value) >= 8:
+                text = text.replace(value, "***")
+    return text
 
 
 def write_reports(results: list[RunResult], meta: dict, cases: list[dict],
