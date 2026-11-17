@@ -1,30 +1,67 @@
 {% extends "presentation/base.html" %}
-{% block title %}項目列表{% endblock %}
+{% block title %}项目{% endblock %}
+{% block breadcrumbs %}<span aria-current="page">项目</span>{% endblock %}
 {% block content %}
-<h1>項目列表</h1>
-{% if projects %}
-<table class="table">
-  <thead><tr><th>名稱</th><th>類型</th><th>使用記錄</th><th>建立時間</th></tr></thead>
-  <tbody>
-  {% for p in projects %}
-    <tr><td><a href="{% url 'ui-project' p.id %}">{{ p.name }}</a></td><td>{{ p.get_project_type_display }}</td>
-        <td>{{ p.record_count }} 筆</td><td>{{ p.created_at|date:"Y-m-d H:i" }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">尚未建立項目。</p>{% endif %}
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-folder"/></svg> 工作区</span>
+    <h1>项目</h1>
+    <p class="page-desc">每个项目对应一份大作业、论文或学位论文。在项目里分析 AI 请求、确认实际采用的工作、逐项核查，最后导出 AI 使用说明。</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="#new-project"><svg class="icon"><use href="#i-plus"/></svg> 新建项目</a>
+  </div>
+</div>
 
-<section class="card">
-  <h2>新建項目</h2>
-  <form method="post" class="form">{% csrf_token %}
-    <label>項目名稱 <input name="name" required maxlength="200" value="{{ form.name|default:'' }}"></label>
-    <label>項目類型
-      <select name="project_type">{% for value, label in project_type_choices %}
-        <option value="{{ value }}" {% if form.project_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-      </select></label>
-    <label>項目說明 <textarea name="description" rows="2" placeholder="研究內容、背景">{{ form.description|default:'' }}</textarea></label>
-    <label>課程要求或額外限制 <textarea name="requirements" rows="3" placeholder="例如：本課程禁止使用 AI 撰寫結論">{{ form.requirements|default:'' }}</textarea></label>
-    <button type="submit">建立項目</button>
-  </form>
-</section>
+<div class="split">
+  <section>
+    {% if projects %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>名称</th><th>类型</th><th>使用记录</th><th>创建时间</th></tr></thead>
+        <tbody>
+        {% for p in projects %}
+          <tr>
+            <td><a class="primary" href="{% url 'ui-project' p.id %}">{{ p.name }}</a>
+              {% if p.description %}<div class="subtle">{{ p.description|truncatechars:60 }}</div>{% endif %}</td>
+            <td><span class="badge">{{ p.get_project_type_display }}</span></td>
+            <td class="tabular">{{ p.record_count }} 条</td>
+            <td class="subtle tabular nowrap">{{ p.created_at|date:"Y-m-d H:i" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="empty">
+        <div class="empty-icon"><svg class="icon icon-xl"><use href="#i-folder"/></svg></div>
+        <h3>还没有项目</h3>
+        <p>先新建一个项目，填写课程或论文的具体要求。之后的每次 AI 使用都会归到这个项目下。</p>
+        <div class="row"><a class="btn btn-primary" href="#new-project"><svg class="icon"><use href="#i-plus"/></svg> 新建项目</a></div>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside>
+    <section class="card" id="new-project">
+      <div class="card-header"><svg class="icon icon-lg"><use href="#i-plus"/></svg><h2>新建项目</h2></div>
+      <form method="post" class="card-body stack">{% csrf_token %}
+        <label class="field"><span class="label">项目名称</span>
+          <input class="input" name="name" required maxlength="200" value="{{ form.name|default:'' }}" placeholder="例如：多模态检索论文"></label>
+        <label class="field"><span class="label">项目类型</span>
+          <select class="select" name="project_type">{% for value, label in project_type_choices %}
+            <option value="{{ value }}" {% if form.project_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></label>
+        <label class="field"><span class="label">项目说明 <span class="opt">· 可选</span></span>
+          <textarea class="textarea" name="description" rows="2" placeholder="研究内容、背景">{{ form.description|default:'' }}</textarea></label>
+        <label class="field"><span class="label">课程要求或额外限制 <span class="opt">· 可选</span></span>
+          <textarea class="textarea" name="requirements" rows="3" placeholder="例如：本课程禁止使用 AI 撰写结论">{{ form.requirements|default:'' }}</textarea>
+          <span class="help">比指南更严格的要求会在分析时一并考虑。</span></label>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">创建项目</button></div>
+      </form>
+    </section>
+  </aside>
+</div>
 {% endblock %}

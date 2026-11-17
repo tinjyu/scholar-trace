@@ -1,54 +1,105 @@
 {% extends "presentation/base.html" %}
 {% block title %}{{ project.name }}{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-projects' %}">项目</a><span aria-current="page">{{ project.name }}</span>{% endblock %}
 {% block content %}
-<h1>{{ project.name }} <span class="badge">{{ project.get_project_type_display }}</span></h1>
-{% if project.description %}<p>{{ project.description }}</p>{% endif %}
-{% if project.requirements %}<p class="muted">課程要求：{{ project.requirements }}</p>{% endif %}
-<div class="actions">
-  <a class="button" href="{% url 'ui-analyze' project.id %}">分析一次 AI 請求</a>
-  <a class="button secondary" href="{% url 'ui-manual' project.id %}">手動補記</a>
-  <a class="button secondary" href="{% url 'api-project-export' project.id %}?format=markdown">預覽使用說明（Markdown）</a>
-  <a class="button secondary" href="{% url 'api-project-export' project.id %}?format=markdown&download=1">下載 Markdown</a>
-  <a class="button secondary" href="{% url 'api-project-export' project.id %}?format=json&download=1">下載 JSON</a>
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-folder"/></svg> {{ project.get_project_type_display }}</span>
+    <h1>{{ project.name }}</h1>
+    {% if project.description %}<p class="page-desc">{{ project.description }}</p>{% endif %}
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{% url 'ui-manual' project.id %}"><svg class="icon"><use href="#i-file-plus"/></svg> 手动补记</a>
+    <a class="btn btn-primary" href="{% url 'ui-analyze' project.id %}"><svg class="icon"><use href="#i-sparkles"/></svg> 分析 AI 请求</a>
+  </div>
 </div>
 
+{% if project.requirements %}
+<div class="alert alert-warning"><svg class="icon"><use href="#i-book"/></svg>
+  <div><div class="alert-title">课程要求</div>{{ project.requirements }}</div></div>
+{% endif %}
+
 {% if pending_drafts %}
-<section class="card notice">
-  <h2>待確認的分析</h2>
-  <ul>{% for d in pending_drafts %}
-    <li><a href="{% url 'ui-draft' d.operation_id %}">{{ d.created_at|date:"Y-m-d H:i" }} · {{ d.activities|length }} 項候選工作</a>
-      {% if d.request_text %}<span class="muted">— {{ d.request_text|truncatechars:60 }}</span>{% endif %}</li>{% endfor %}
+<section class="card" style="margin-top: var(--sp-4)">
+  <div class="card-header">
+    <svg class="icon icon-lg" style="color: var(--accent)"><use href="#i-sparkles"/></svg>
+    <h2>待确认的分析</h2>
+    <span class="aside badge badge-brand">{{ pending_drafts|length }}</span>
+  </div>
+  <ul class="checklist">{% for d in pending_drafts %}
+    <li class="check-item" style="grid-template-columns: minmax(0, 1fr) auto">
+      <div>
+        <a class="check-text" href="{% url 'ui-draft' d.operation_id %}">{{ d.request_text|default:"（未记录请求原文）"|truncatechars:80 }}</a>
+        <div class="check-meta mt-0" style="grid-column: 1"><span>{{ d.created_at|date:"Y-m-d H:i" }}</span><span>{{ d.activities|length }} 项候选工作</span></div>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="{% url 'ui-draft' d.operation_id %}">去确认 <svg class="icon"><use href="#i-chevron-right"/></svg></a>
+    </li>{% endfor %}
   </ul>
-  <p class="muted">候選工作只保存在本次服務的記憶體中，重啟服務後需重新提交。</p>
+  <div class="card-footer subtle"><svg class="icon"><use href="#i-info"/></svg> 候选工作只保存在本次服务的内存中，重启服务后需重新提交。</div>
 </section>
 {% endif %}
 
-<h2>使用記錄</h2>
-<form method="get" class="filters">
-  <select name="work_type"><option value="">全部類別</option>{% for value, label in work_type_choices %}
+<div class="section-title">
+  <h2>使用记录 <span class="subtle tabular">· {{ rows|length }} 条</span></h2>
+  <div class="row">
+    <a class="btn btn-ghost btn-sm" href="{% url 'api-project-export' project.id %}?format=markdown"><svg class="icon"><use href="#i-file-text"/></svg> 预览使用说明</a>
+    <a class="btn btn-secondary btn-sm" href="{% url 'api-project-export' project.id %}?format=markdown&amp;download=1"><svg class="icon"><use href="#i-download"/></svg> Markdown</a>
+    <a class="btn btn-secondary btn-sm" href="{% url 'api-project-export' project.id %}?format=json&amp;download=1"><svg class="icon"><use href="#i-download"/></svg> JSON</a>
+  </div>
+</div>
+
+<form method="get" class="toolbar">
+  <div class="input-icon"><svg class="icon"><use href="#i-search"/></svg>
+    <input class="input input-sm" name="q" placeholder="搜索工作内容或范围" value="{{ filters.search|default:'' }}"></div>
+  <select class="select select-sm" name="work_type" aria-label="工作类别"><option value="">全部类别</option>{% for value, label in work_type_choices %}
     <option value="{{ value }}" {% if filters.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-  <select name="review_status"><option value="">全部核查狀態</option>{% for value, label in review_filter_choices %}
+  <select class="select select-sm" name="review_status" aria-label="核查状态"><option value="">全部核查状态</option>{% for value, label in review_filter_choices %}
     <option value="{{ value }}" {% if filters.review_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-  <select name="mapping_status"><option value="">全部匹配狀態</option>{% for value, label in mapping_choices %}
+  <select class="select select-sm" name="mapping_status" aria-label="匹配状态"><option value="">全部匹配状态</option>{% for value, label in mapping_choices %}
     <option value="{{ value }}" {% if filters.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-  <input name="q" placeholder="搜尋工作內容或範圍" value="{{ filters.search|default:'' }}">
-  <button type="submit">篩選</button>
-  <a href="{% url 'ui-project' project.id %}?review_status=unchecked">只看待核查</a>
+  <button class="btn btn-secondary btn-sm" type="submit">筛选</button>
+  <a class="chip" href="{% url 'ui-project' project.id %}?review_status=unchecked"{% if filters.review_status == 'unchecked' %} aria-pressed="true"{% endif %}><svg class="icon"><use href="#i-clock"/></svg> 只看待核查</a>
+  {% if filters.work_type or filters.review_status or filters.mapping_status or filters.search %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'ui-project' project.id %}"><svg class="icon"><use href="#i-x"/></svg> 清除</a>{% endif %}
 </form>
+
 {% if rows %}
-<table class="table">
-  <thead><tr><th>發生時間</th><th>類別</th><th>工作內容</th><th>採用範圍</th><th>條款</th><th>核查進度</th></tr></thead>
-  <tbody>{% for row in rows %}{% with r=row.record %}
-    <tr>
-      <td>{{ r.occurred_at|date:"Y-m-d H:i" }}{% if r.source == "manual" %}<br><span class="badge">手動補記</span>{% endif %}</td>
-      <td>{{ r.get_work_type_display }}</td>
-      <td><a href="{% url 'ui-record' r.id %}">{{ r.work_summary }}</a></td>
-      <td>{{ r.adopted_scope }}{% if r.adoption_extent == "partial" %} <span class="badge">部分</span>{% endif %}</td>
-      <td><span class="status status-{{ r.mapping_status }}">{{ r.get_mapping_status_display }}</span></td>
-      <td><span class="progress progress-{{ row.progress.status }}">已檢查 {{ row.progress.checked }}／{{ row.progress.total }} 項</span>
-          <br><span class="muted">{{ row.progress.label }}</span></td>
-    </tr>{% endwith %}{% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">沒有符合條件的記錄。</p>{% endif %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>工作内容</th><th>类别</th><th>条款</th><th style="width:200px">核查进度</th><th>发生时间</th></tr></thead>
+    <tbody>{% for row in rows %}{% with r=row.record %}
+      <tr>
+        <td><a class="primary" href="{% url 'ui-record' r.id %}">{{ r.work_summary }}</a>
+          <div class="subtle">{{ r.adopted_scope }}{% if r.adoption_extent == "partial" %} · 部分采用{% endif %}{% if r.source == "manual" %} · 手动补记{% endif %}</div></td>
+        <td><span class="badge badge-brand">{{ r.get_work_type_display }}</span></td>
+        <td><span class="badge status-{{ r.mapping_status }}"><span class="dot"></span>{{ r.get_mapping_status_display }}</span></td>
+        <td>
+          <div class="progress" data-status="{{ row.progress.status }}"><span class="progress-track"><span class="progress-fill" style="width:{% widthratio row.progress.checked row.progress.total 100 %}%"></span></span></div>
+          <div class="subtle tabular" style="margin-top: 6px">已检查 {{ row.progress.checked }}／{{ row.progress.total }} 项 · {{ row.progress.label }}</div>
+        </td>
+        <td class="subtle tabular nowrap">{{ r.occurred_at|date:"Y-m-d H:i" }}</td>
+      </tr>{% endwith %}{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty">
+    <div class="empty-icon"><svg class="icon icon-xl"><use href="#i-list"/></svg></div>
+    {% if filters.work_type or filters.review_status or filters.mapping_status or filters.search %}
+    <h3>没有符合条件的记录</h3>
+    <p>换个筛选条件试试，或清除筛选查看全部记录。</p>
+    <div class="row"><a class="btn btn-secondary" href="{% url 'ui-project' project.id %}">清除筛选</a></div>
+    {% else %}
+    <h3>还没有使用记录</h3>
+    <p>把一次 AI 请求交给系统分析，确认你实际采用的工作后就会生成记录；也可以手动补记过去的使用。</p>
+    <div class="row">
+      <a class="btn btn-primary" href="{% url 'ui-analyze' project.id %}"><svg class="icon"><use href="#i-sparkles"/></svg> 分析 AI 请求</a>
+      <a class="btn btn-secondary" href="{% url 'ui-manual' project.id %}">手动补记</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}
