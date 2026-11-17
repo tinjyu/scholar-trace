@@ -2,7 +2,9 @@
 
 import json
 import threading
+import time
 import uuid
+from unittest import mock
 from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.db import IntegrityError, connection
@@ -17,7 +19,7 @@ from apps.contracts import (
     ReviewItemDraft,
     ReviewItemPatch,
 )
-from apps.storage import service
+from apps.storage import repository, service
 from apps.storage.models import Project, RecordRule, ReviewItem, UsageRecord
 from tests.helpers import CATALOG, activity, draft
 
@@ -486,6 +488,55 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual((len(successes), len(conflicts)), (1, 1), results)
         record.refresh_from_db()
         self.assertEqual(record.version, 2)
+
+    def slow_locked_reads(self, delay=0.3):
+        """Pause after each locked read so both transactions overlap.
+
+        Without the row lock both requests would read version 1 during the
+        pause and both would commit; with it the second waits and re-reads.
+        """
+        real = repository.get_record
+
+        def slow(record_id, *, lock=False):
+            record = real(record_id, lock=lock)
+            if lock:
+                time.sleep(delay)
+            return record
+
+        return mock.patch.object(repository, "get_record", side_effect=slow)
+
+    def test_overlapping_edits_with_same_version_only_one_commits(self):
+        (record,) = service.confirm_draft(self.batch, self.body, CATALOG)
+        with self.slow_locked_reads():
+            results = self.run_parallel(lambda: service.update_record(
+                record.id, RecordPatch(expected_version=1, adopted_scope=f"範圍 {uuid.uuid4()}"), CATALOG))
+        self.assertEqual(sorted(type(r).__name__ for r in results), ["UsageRecord", "VersionConflict"], results)
+        record.refresh_from_db()
+        self.assertEqual(record.version, 2)
+
+    def test_overlapping_check_and_text_edit(self):
+        (record,) = service.confirm_draft(self.batch, self.body, CATALOG)
+        item = record.review_items.first()
+        calls = iter([
+            lambda: service.update_review_item(record.id, item.id, ReviewItemPatch(expected_version=1, text="新文字")),
+            lambda: service.update_review_item(record.id, item.id, ReviewItemPatch(expected_version=1, checked=True)),
+        ])
+        lock = threading.Lock()
+
+        def next_call():
+            with lock:
+                call = next(calls)
+            return call()
+
+        with self.slow_locked_reads():
+            results = self.run_parallel(next_call)
+        item.refresh_from_db()
+        self.assertEqual(item.text, "新文字")
+        # Either the check commits first (it does not bump the version) and
+        # the text edit then resets it, or the edit commits first and the
+        # stale check is refused. The new text is never left checked.
+        self.assertFalse(item.checked, results)
+        self.assertIsNone(item.checked_at)
 
     def test_concurrent_check_and_edit(self):
         (record,) = service.confirm_draft(self.batch, self.body, CATALOG)
