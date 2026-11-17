@@ -3,7 +3,8 @@
 Templates and Python strings are written in Simplified Chinese. The cookie
 ``st_script`` (``hans`` default, ``hant``) picks the script shown to the user:
 
-* ``hant``: Simplified text is converted with OpenCC ``s2twp``.
+* ``hant``: Simplified text is converted with OpenCC ``s2t`` (glyphs only, no
+  Taiwan-specific vocabulary), then a few known-bad results are patched.
 * ``hans``: any leftover Traditional text is converted with OpenCC ``t2s``.
 
 Only HTML *text nodes* and a whitelist of display-only attributes (``placeholder``,
@@ -21,16 +22,31 @@ from opencc import OpenCC
 COOKIE_NAME = "st_script"
 SCRIPTS = ("hans", "hant")
 DEFAULT_SCRIPT = "hans"
-_CONFIG = {"hant": "s2twp", "hans": "t2s"}
+_CONFIG = {"hant": "s2t", "hans": "t2s"}
 
 _converters = {}
+
+# s2t maps some characters by their most common reading; fix the ones that matter here.
+_HANT_FIXES = (("覈查", "核查"), ("發佈", "發布"), ("後臺", "後台"))
+
+
+class _Converter:
+    def __init__(self, script):
+        self._opencc = OpenCC(_CONFIG[script])
+        self._fixes = _HANT_FIXES if script == "hant" else ()
+
+    def convert(self, text):
+        text = self._opencc.convert(text)
+        for wrong, right in self._fixes:
+            text = text.replace(wrong, right)
+        return text
 
 
 def converter(script):
     """Module-level cache: building an OpenCC instance loads dictionaries."""
     conv = _converters.get(script)
     if conv is None:
-        conv = _converters[script] = OpenCC(_CONFIG[script])
+        conv = _converters[script] = _Converter(script)
     return conv
 
 

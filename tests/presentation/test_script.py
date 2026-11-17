@@ -64,14 +64,18 @@ class ConvertHtmlTests(SimpleTestCase):
 
     def test_hant_converts_text_and_display_attributes_only(self):
         out = convert_html(self.PAGE, "hant")
-        self.assertIn("<p title=\"軟體\">軟體</p>", out)
-        self.assertIn('placeholder="搜尋專案"', out)
+        self.assertIn("<p title=\"軟件\">軟件</p>", out)
+        self.assertIn('placeholder="搜索項目"', out)
         self.assertIn('data-confirm="確定刪除？"', out)
         self.assertIn('placeholder="請輸入"', out)
         for untouched in ('value="软件"', 'class="软件"', 'data-x="软件"', 'href="/ui/软件?q=项目"',
                           ">软件\n</textarea>", 'var s = "软件";', ".软件{}", "<pre>软件</pre>",
                           "<code>软件</code>", "<!-- 软件 -->"):
             self.assertIn(untouched, out)
+
+    def test_hant_uses_glyph_conversion_without_taiwan_vocabulary(self):
+        out = convert_html("<p>项目 类型 文件 代码 记录 核查 数据 后续 发布 只有</p>", "hant")
+        self.assertEqual(out, "<p>項目 類型 文件 代碼 記錄 核查 數據 後續 發布 只有</p>")
 
     def test_hans_converts_leftover_traditional_text(self):
         out = convert_html('<p>書</p><input value="書"><script>"書"</script>', "hans")
@@ -96,7 +100,7 @@ class MiddlewareTests(ViewTestCase):
         response = self.client.get("/ui/projects/")
         page = response.content.decode()
         self.assertIn('data-script="hant"', page)
-        self.assertIn("專案", page)
+        self.assertIn("項目", page)
         self.assertNotIn("项目", page)
         self.assertIn("Cookie", response["Vary"])
 
@@ -143,7 +147,7 @@ class MiddlewareTests(ViewTestCase):
         self.send("patch", f"/records/{data['id']}/review-items/{item}", {"expected_version": 1, "checked": True})
         self.client.cookies["st_script"] = "hant"
         page = self.client.get(url).content.decode()
-        self.assertIn("專案", page)  # really rendered as Traditional
+        self.assertIn("項目", page)  # really rendered as Traditional
         reader = FormReader("edit")
         reader.feed(page)
         form = next(f for f in reader.forms if f.get("action") == "edit")
