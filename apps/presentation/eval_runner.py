@@ -141,7 +141,7 @@ def start(cases: list[str], repeat: int, mock: bool, concurrency: int) -> dict:
     if not 1 <= repeat <= MAX_REPEAT:
         raise EvalError(f"重复次数须在 1–{MAX_REPEAT} 之间")
     if not 1 <= concurrency <= MAX_CONCURRENCY:
-        raise EvalError(f"并发数须在 1–{MAX_CONCURRENCY} 之间")
+        raise EvalError(f"同时运行数须在 1–{MAX_CONCURRENCY} 之间")
     if not mock:
         problem = llm_problem()
         if problem:

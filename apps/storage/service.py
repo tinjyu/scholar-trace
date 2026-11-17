@@ -552,11 +552,11 @@ def _render_markdown(project: Project, records: list[UsageRecord], exported_at: 
     lines = [
         f"# {project.name}：AI 使用说明",
         "",
-        f"- 项目类型：{project.get_project_type_display()}",
+        f"- 项目类别：{project.get_project_type_display()}",
         f"- 导出时间：{_local(exported_at)}",
         f"- 使用记录：{len(records)} 条",
         "",
-        "本文件由 ScholarTrace 根据用户确认采用的 AI 工作整理，提交前请自行审阅。",
+        "本说明由 ScholarTrace 根据用户确认采用的 AI 工作整理，提交前请自行审阅。",
         "",
         "## 使用说明",
         "",

@@ -101,7 +101,7 @@ def validate_analysis(
             if entry is None:
                 errors.append({"loc": loc, "msg": f"条款 ID 不存在于规则库：{rule_id}"})
             elif project_type and not entry.rule.applies_to_project(project_type):
-                errors.append({"loc": loc, "msg": f"条款 {rule_id} 不适用于项目类型 {project_type}"})
+                errors.append({"loc": loc, "msg": f"条款 {rule_id} 不适用于项目类别 {project_type}"})
     if errors:
         raise AnalysisError(errors)
     return result
