@@ -87,6 +87,19 @@ pre.json .j-lit { color: var(--info); font-weight: var(--fw-medium); }
 .fail-summary li { font-size: var(--fs-xs); word-break: break-word; }
 .fail-summary li code { color: var(--danger); }
 
+/* Cases */
+.case-jump { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-5); }
+.case-jump .chip { height: 26px; font-size: var(--fs-xs); }
+.case-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: var(--sp-4); align-items: start; }
+.case-card .card-header h2 { font-size: var(--fs-base); line-height: 1.4; min-width: 0; }
+.case-card:target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.case-label { font-size: var(--fs-xs); color: var(--text-tertiary); margin-bottom: var(--sp-1); }
+.case-desc { margin: 0; font-size: var(--fs-sm); color: var(--text); }
+.case-context { color: var(--text-secondary); }
+.case-project { font-size: var(--fs-xs); gap: var(--sp-2); }
+.case-expected { border-top: 1px solid var(--divider); }
+@media (max-width: 720px) { .case-cards { grid-template-columns: 1fr; } }
+
 /* Run form */
 .case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--sp-2); }
 .case-opt { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 2px var(--sp-3); align-items: start; align-content: start; padding: 8px var(--sp-3);
