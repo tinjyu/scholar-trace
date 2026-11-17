@@ -107,7 +107,7 @@ class StartEvalTests(RunnerTestCase):
         first = FakePopen.last
         response = self.post()
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "已有評測在執行", status_code=400)
+        self.assertContains(response, "已有评测在执行", status_code=400)
         self.assertIs(FakePopen.last, first)
         first.returncode = 0
         self.assertEqual(self.post().status_code, 302)
@@ -119,7 +119,7 @@ class StartEvalTests(RunnerTestCase):
             self.assertTrue(page.context["form"]["mock"])
             response = self.post(mode="real")
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "未設定 LLM 環境變數", status_code=400)
+        self.assertContains(response, "未设置 LLM 环境变量", status_code=400)
         self.assertFalse((self.state / "current.json").exists())
 
     def test_real_model_with_llm_config(self):
@@ -135,7 +135,7 @@ class StartEvalTests(RunnerTestCase):
         self.assertFalse((self.state / "current.json").exists())
 
     def test_progress_page_without_job(self):
-        self.assertContains(self.client.get("/ui/evals/run/"), "還沒有從網頁發起過評測")
+        self.assertContains(self.client.get("/ui/evals/run/"), "还没有从网页发起过评测")
         self.assertIsNone(self.client.get("/ui/evals/run/status").json()["job"])
 
 

@@ -124,7 +124,7 @@ class ValidatorTests(SimpleTestCase):
         data["activities"][0]["matched_rule_ids"] = ["test.drafting"]
         with self.assertRaises(AnalysisError) as ctx:
             validator.validate_analysis(data, self.catalog, "paper")
-        self.assertIn("不適用", ctx.exception.errors[0]["msg"])
+        self.assertIn("不适用", ctx.exception.errors[0]["msg"])
         validator.validate_analysis(data, self.catalog, "thesis")
 
     def test_schema_errors_are_specific(self):
@@ -159,7 +159,7 @@ class DraftServiceTests(SimpleTestCase):
         self.assertEqual(draft.activities[1].rules[0].title, "語言潤色")
         self.assertEqual(draft.status, "pending")
         summary = service.draft_summary(draft)
-        self.assertIn("[潤色]", summary)
+        self.assertIn("[润色]", summary)
         self.assertIn("測試第 2 條", summary)
 
     def test_store_round_trip(self):

@@ -434,12 +434,12 @@ class ExportTests(ServiceTestCase):
         _, record = self.confirm_polishing(adoption_extent="partial", adopted_scope="第 2 節前兩段")
         self.check(record, record.review_items.all()[0])
         markdown = service.export_project(self.project.id, "markdown")
-        self.assertIn("# 計算機倫理論文：AI 使用說明", markdown)
-        self.assertIn("第 2 節前兩段（部分採用）", markdown)
-        self.assertIn("已檢查 1／2 項", markdown)
+        self.assertIn("# 計算機倫理論文：AI 使用说明", markdown)
+        self.assertIn("第 2 節前兩段（部分采用）", markdown)
+        self.assertIn("已检查 1／2 项", markdown)
         self.assertIn("- [x] 逐項審閱修改", markdown)
-        self.assertIn("## 待核查清單", markdown)
-        self.assertIn("- [ ] 第 1 筆", markdown)
+        self.assertIn("## 待核查清单", markdown)
+        self.assertIn("- [ ] 第 1 条", markdown)
         self.assertIn("測試條款 test.polishing（需標註），測試資料", markdown)
         data = json.loads(service.export_project(self.project.id, "json"))
         self.assertEqual(data["project"]["name"], "計算機倫理論文")
@@ -457,7 +457,7 @@ class ExportTests(ServiceTestCase):
         self.assertIn("第 3 段已改回原文", markdown)
 
     def test_empty_project_export(self):
-        self.assertIn("目前沒有已確認的使用記錄", service.export_project(self.project.id))
+        self.assertIn("目前没有已确认的使用记录", service.export_project(self.project.id))
 
 
 class ConcurrencyTests(TransactionTestCase):

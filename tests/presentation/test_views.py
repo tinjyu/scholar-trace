@@ -68,7 +68,7 @@ class ApiTests(ViewTestCase):
         draft = self.submit_draft()
         self.assertEqual(len(draft["activities"]), 2)
         self.assertTrue(draft["confirm_url"].endswith(f"/ui/drafts/{draft['operation_id']}/"))
-        self.assertIn("ScholarTrace 已分析 2 項", draft["summary"])
+        self.assertIn("ScholarTrace 已分析 2 项", draft["summary"])
         again = self.client.get(f"/drafts/{draft['operation_id']}").json()
         self.assertEqual(again["activities"][1]["rules"][0]["rule_id"], "test.polishing")
         self.assertEqual(self.client.get(f"/drafts/{uuid.uuid4()}").status_code, 404)
@@ -176,7 +176,7 @@ class ApiTests(ViewTestCase):
         md = self.client.get(f"/projects/{self.project.id}/export?format=markdown")
         self.assertEqual(md.status_code, 200)
         self.assertIn("text/markdown", md["Content-Type"])
-        self.assertIn("前兩段（部分採用）", md.content.decode())
+        self.assertIn("前兩段（部分采用）", md.content.decode())
         js = self.client.get(f"/projects/{self.project.id}/export?format=json&download=1")
         self.assertIn("attachment", js["Content-Disposition"])
         self.assertEqual(len(json.loads(js.content)["records"]), 1)
@@ -187,8 +187,8 @@ class PageTests(ViewTestCase):
     def test_project_list_and_create(self):
         self.assertRedirects(self.client.get("/"), "/ui/projects/")
         page = self.client.get("/ui/projects/")
-        self.assertContains(page, "計算機倫理論文")
-        self.assertContains(page, "新建項目")
+        self.assertContains(page, "计算机伦理论文")
+        self.assertContains(page, "新建项目")
         response = self.client.post("/ui/projects/", {"name": "大作業", "project_type": "coursework"})
         project = Project.objects.get(name="大作業")
         self.assertRedirects(response, f"/ui/projects/{project.id}/?msg=project_created")
@@ -197,13 +197,13 @@ class PageTests(ViewTestCase):
     def test_project_page_filters_and_pending_drafts(self):
         draft = self.submit_draft()
         page = self.client.get(f"/ui/projects/{self.project.id}/")
-        self.assertContains(page, "待確認的分析")
+        self.assertContains(page, "待确认的分析")
         self.assertContains(page, draft["operation_id"])
         self.confirm_polishing()
         page = self.client.get(f"/ui/projects/{self.project.id}/?review_status=unchecked")
-        self.assertContains(page, "已檢查 0／2 項")
+        self.assertContains(page, "已检查 0／2 项")
         page = self.client.get(f"/ui/projects/{self.project.id}/?review_status=completed")
-        self.assertContains(page, "沒有符合條件的記錄")
+        self.assertContains(page, "没有符合条件的记录")
         self.assertEqual(self.client.get(f"/ui/projects/{uuid.uuid4()}/").status_code, 404)
 
     def test_confirm_panel_partial_adoption(self):
@@ -211,8 +211,8 @@ class PageTests(ViewTestCase):
         literature, polishing = (a["id"] for a in draft["activities"])
         url = f"/ui/drafts/{draft['operation_id']}/"
         page = self.client.get(url)
-        self.assertContains(page, "本次分析確認")
-        self.assertContains(page, "語言潤色")
+        self.assertContains(page, "确认本次分析")
+        self.assertContains(page, "语言润色")
         form = {
             f"adopt_{polishing}": "on", f"summary_{polishing}": "潤色第 2 節",
             f"work_type_{polishing}": "text_polishing", f"mapping_{polishing}": "matched",
@@ -222,7 +222,7 @@ class PageTests(ViewTestCase):
             f"summary_{literature}": "整理文獻", f"extent_{literature}": "full",
         }
         # Partial adoption with the unchanged suggested scope is refused.
-        self.assertContains(self.client.post(url, form), "部分採用")
+        self.assertContains(self.client.post(url, form), "部分采用")
         self.assertEqual(UsageRecord.objects.count(), 0)
         form[f"scope_{polishing}"] = "第 2 節前兩段"
         response = self.client.post(url, form)
@@ -230,7 +230,7 @@ class PageTests(ViewTestCase):
         record = UsageRecord.objects.get()
         self.assertEqual((record.adoption_extent, record.adopted_scope), ("partial", "第 2 節前兩段"))
         self.assertEqual(list(record.review_items.values_list("text", flat=True)), ["確認原意", "核對術語"])
-        self.assertContains(self.client.get(url), "此分析已保存 1 筆記錄")
+        self.assertContains(self.client.get(url), "此分析已保存 1 笔记录")
 
     def test_confirm_panel_shows_service_errors(self):
         draft = self.submit_draft()
@@ -244,7 +244,7 @@ class PageTests(ViewTestCase):
         self.assertEqual(self.client.get(f"/ui/drafts/{uuid.uuid4()}/").status_code, 404)
 
     def test_analyze_page(self):
-        self.assertContains(self.client.get(f"/ui/projects/{self.project.id}/analyze/"), "開始分析")
+        self.assertContains(self.client.get(f"/ui/projects/{self.project.id}/analyze/"), "开始分析")
         with mock.patch("apps.extraction.llm.LLMClient") as client_cls:
             client_cls.return_value.complete.return_value = json.dumps(COMPOUND, ensure_ascii=False)
             client_cls.return_value.model = "fake-model"
@@ -252,7 +252,7 @@ class PageTests(ViewTestCase):
         draft = extraction.store.for_project(self.project.id)[0]
         self.assertRedirects(response, f"/ui/drafts/{draft.operation_id}/")
         self.assertContains(self.client.post(f"/ui/projects/{self.project.id}/analyze/", {"request": ""}),
-                            "請填寫用戶給 AI 的請求")
+                            "请填写用户给 AI 的请求")
 
     def test_manual_page_retry_safe(self):
         page = self.client.get(f"/ui/projects/{self.project.id}/manual/")
@@ -275,11 +275,11 @@ class PageTests(ViewTestCase):
         _, data = self.confirm_polishing()
         url = f"/ui/records/{data['id']}/"
         page = self.client.get(url)
-        self.assertContains(page, "已檢查 0／2 項")
-        self.assertContains(page, "測試第 2 條")
+        self.assertContains(page, "已检查 0／2 项")
+        self.assertContains(page, "测试第 2 条")
         item = data["review_items"][0]["id"]
         self.send("patch", f"/records/{data['id']}/review-items/{item}", {"expected_version": 1, "checked": True})
-        self.assertContains(self.client.get(url), "已檢查 1／2 項")
+        self.assertContains(self.client.get(url), "已检查 1／2 项")
 
         # Saving the edit form unchanged keeps the version and the checks.
         record = UsageRecord.objects.get()
@@ -298,7 +298,7 @@ class PageTests(ViewTestCase):
         record.refresh_from_db()
         self.assertEqual(record.version, 2)
         self.assertFalse(ReviewItem.objects.filter(checked=True).exists())
-        self.assertContains(self.client.post(url, edit), "記錄已被修改")  # stale version
+        self.assertContains(self.client.post(url, edit), "记录已被修改")  # stale version
 
         self.client.post(url, {"action": "add_item", "expected_version": 2, "text": "核對數據"})
         self.assertEqual(record.review_items.count(), 3)

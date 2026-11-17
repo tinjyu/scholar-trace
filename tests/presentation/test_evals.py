@@ -4,9 +4,11 @@ from pathlib import Path
 from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
+from opencc import OpenCC
 
 from apps.presentation import evals
 
+to_hans = OpenCC("t2s").convert  # fixture cases are Traditional, pages are shown as Simplified
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 REPORTS = FIXTURES / "eval_reports"
 NAME = "rollout_20260101_120000"
@@ -36,7 +38,7 @@ class ReportBrowsingTests(SimpleTestCase):
         response = self.client.get(f"/ui/evals/reports/{NAME}/")
         self.assertEqual(response.status_code, 200)
         labels = dict(response.context["metrics"])
-        self.assertEqual(labels["總通過"], "3/4（75%）")
+        self.assertEqual(labels["总通过"], "3/4（75%）")
         failed = [r for r in response.context["runs"] if not r["passed"]]
         self.assertEqual([(r["case_id"], r["run"]) for r in failed], [("case07", 2)])
         self.assertContains(response, "activity[0]-&gt;0.mapping_status")
@@ -81,5 +83,5 @@ class ReportBrowsingTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context["cases"]), 10)
         for case in response.context["cases"]:
-            self.assertContains(response, case["title"])
-            self.assertContains(response, case["request"])
+            self.assertContains(response, to_hans(case["title"]))
+            self.assertContains(response, to_hans(case["request"]))
