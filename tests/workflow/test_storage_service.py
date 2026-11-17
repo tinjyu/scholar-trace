@@ -298,7 +298,8 @@ class RecordEditTests(ServiceTestCase):
 
     def test_inconsistent_mapping_edits_are_rejected(self):
         bad = [{"mapping_status": "unmatched"}, {"matched_rule_ids": []},
-               {"matched_rule_ids": ["unknown.rule"]}, {"adoption_extent": "partial"}]
+               {"matched_rule_ids": ["unknown.rule"]}, {"adoption_extent": "partial"},
+               {"adoption_extent": "partial", "adopted_scope": None}]
         for fields in bad:
             with self.subTest(fields=fields), self.assertRaises(service.ValidationFailed):
                 self.patch(self.record, **fields)

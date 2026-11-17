@@ -328,7 +328,7 @@ def update_record(record_id, patch: RecordPatch, catalog: RuleCatalog) -> UsageR
             return record
 
         if "adoption_extent" in changed and changes["adoption_extent"] == "partial" \
-                and "adopted_scope" not in changes:
+                and changes.get("adopted_scope") is None:
             raise ValidationFailed("部分採用需要填寫範圍", [field_error(
                 "adopted_scope", "改為部分採用時請同時填寫實際採用範圍")])
 
