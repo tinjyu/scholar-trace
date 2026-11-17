@@ -45,6 +45,29 @@ def extract_json_object(text: str) -> dict:
     raise AnalysisError([{"loc": [], "msg": "輸出中找不到有效的 JSON 物件"}])
 
 
+def _coerce_questions(data: Any) -> Any:
+    """Models often mirror review_items and return questions as {"text": ...}."""
+    if not isinstance(data, dict) or not isinstance(data.get("activities"), list):
+        return data
+    data = {**data, "activities": [dict(a) if isinstance(a, dict) else a
+                                   for a in data["activities"]]}
+    for activity in data["activities"]:
+        questions = activity.get("questions") if isinstance(activity, dict) else None
+        if not isinstance(questions, list):
+            continue
+        coerced = []
+        for question in questions:
+            if isinstance(question, dict):
+                values = [question.get(k) for k in ("text", "question")]
+                text = next((v for v in values if isinstance(v, str)), None)
+                if text is None and len(question) == 1:
+                    text = next(iter(question.values()))
+                question = text if isinstance(text, str) else question
+            coerced.append(question)
+        activity["questions"] = coerced
+    return data
+
+
 def _pydantic_errors(exc: ValidationError) -> list[dict]:
     errors = []
     for error in exc.errors():
@@ -64,6 +87,7 @@ def validate_analysis(
     data = extract_json_object(raw) if isinstance(raw, str) else raw
     if isinstance(data, list):
         data = {"activities": data}
+    data = _coerce_questions(data)
     try:
         result = AnalysisResult.model_validate(data)
     except ValidationError as exc:
