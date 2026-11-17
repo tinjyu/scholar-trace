@@ -1,4 +1,4 @@
-// Evaluation panel helpers: matrix tooltips, run form, JSON blocks, progress polling.
+// Evaluation panel helpers: run dialog, share links, JSON blocks, progress polling.
 // UI strings are hidden text nodes in #eval-i18n (<span data-k="key">), so the
 // server-side Simplified/Traditional conversion applies to them.
 (function () {
@@ -12,35 +12,47 @@
     return text;
   }
 
-  // --- Matrix cell tooltip (fixed position, so table overflow does not clip it) ---
-  var tip = null;
-  function showTip(anchor) {
-    var src = anchor.parentNode.querySelector(".cell-tip");
-    if (!src) return;
-    if (!tip) {
-      tip = document.createElement("div");
-      tip.className = "eval-tooltip";
-      tip.setAttribute("role", "tooltip");
-      document.body.appendChild(tip);
-    }
-    tip.innerHTML = src.innerHTML;
-    tip.hidden = false;
-    var r = anchor.getBoundingClientRect();
-    var w = tip.offsetWidth, h = tip.offsetHeight;
-    var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
-    var top = r.bottom + 8;
-    if (top + h > window.innerHeight - 8) top = r.top - h - 8;
-    tip.style.left = left + "px";
-    tip.style.top = Math.max(8, top) + "px";
-  }
-  function hideTip() { if (tip) tip.hidden = true; }
-  document.querySelectorAll("[data-tip]").forEach(function (el) {
-    el.addEventListener("mouseenter", function () { showTip(el); });
-    el.addEventListener("focus", function () { showTip(el); });
-    el.addEventListener("mouseleave", hideTip);
-    el.addEventListener("blur", hideTip);
+  // --- "New evaluation" dialog ------------------------------------------------------
+  document.querySelectorAll("[data-dialog-open]").forEach(function (btn) {
+    var dialog = document.getElementById(btn.dataset.dialogOpen);
+    if (!dialog || typeof dialog.showModal !== "function") return;
+    btn.addEventListener("click", function () { dialog.showModal(); });
+    if (dialog.dataset.open || window.location.hash === "#" + dialog.id) dialog.showModal();
   });
-  window.addEventListener("scroll", hideTip, { passive: true });
+  document.querySelectorAll("dialog [data-dialog-close]").forEach(function (btn) {
+    btn.addEventListener("click", function () { btn.closest("dialog").close(); });
+  });
+  document.querySelectorAll("dialog").forEach(function (dialog) {
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+  });
+
+  // --- Copy a shareable link -----------------------------------------------------------
+  function copyText(text, done) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done);
+      return;
+    }
+    var area = document.createElement("textarea");
+    area.value = text; document.body.appendChild(area); area.select();
+    try { document.execCommand("copy"); done(); } catch (err) { /* ignore */ }
+    document.body.removeChild(area);
+  }
+  document.querySelectorAll("[data-copy-link]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var url = btn.dataset.copyLink || window.location.href.split("#")[0];
+      copyText(url, function () { if (window.ST) window.ST.toast(t("link_copied"), { type: "success", timeout: 1800 }); });
+    });
+  });
+
+  // --- Long system prompt: two lines, then "expand" ------------------------------------
+  document.querySelectorAll("[data-unclamp]").forEach(function (btn) {
+    var box = btn.previousElementSibling;
+    var less = btn.textContent;
+    btn.addEventListener("click", function () {
+      var open = box.classList.toggle("is-open");
+      btn.textContent = open ? t("collapse") : less;
+    });
+  });
 
   // --- Run form ----------------------------------------------------------------
   var form = document.getElementById("eval-form");
@@ -96,15 +108,7 @@
       e.preventDefault();
       var target = document.getElementById(btn.dataset.copy);
       if (!target) return;
-      var done = function () { if (window.ST) window.ST.toast(t("copied"), { type: "success", timeout: 1800 }); };
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(target.textContent).then(done);
-      } else {
-        var area = document.createElement("textarea");
-        area.value = target.textContent; document.body.appendChild(area); area.select();
-        try { document.execCommand("copy"); done(); } catch (err) { /* ignore */ }
-        document.body.removeChild(area);
-      }
+      copyText(target.textContent, function () { if (window.ST) window.ST.toast(t("copied"), { type: "success", timeout: 1800 }); });
     });
   });
   document.querySelectorAll("[data-expand]").forEach(function (btn) {

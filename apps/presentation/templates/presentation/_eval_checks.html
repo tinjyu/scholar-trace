@@ -1,0 +1,14 @@
+{% load eval_panel %}{% comment %}Full grading check list, collapsed. Expects checks, failed_count, passed_count, check_labels, result.{% endcomment %}
+<details class="card checks-card section-anchor" id="checks">
+  <summary class="card-header"><h2>全部判分检查</h2>
+    <span class="aside">{% if failed_count %}<span class="badge badge-danger">{{ failed_count }} 项未通过</span>{% endif %}<span class="badge badge-success">{{ passed_count }} 项通过</span></span></summary>
+  <ul class="checks">
+  {% for c in checks %}
+    <li class="check {% if c.ok %}ok{% else %}fail{% endif %}"><svg class="icon"><use href="#i-{% if c.ok %}check-circle{% else %}x-circle{% endif %}"/></svg>
+      <div>{% if not c.ok and c.name != "traceback" %}<div>{{ check_labels|get_item:c.name }}</div>{% endif %}
+        <span class="check-name">{{ c.name }}</span>{% if c.detail and c.name != "traceback" %} <span class="check-detail">{{ c.detail }}</span>{% endif %}</div>
+      {% if c.detail and c.name == "traceback" %}<pre>{{ c.detail }}</pre>{% endif %}</li>
+  {% empty %}<li class="check"><span></span><span class="subtle">没有判分检查。</span></li>{% endfor %}
+  </ul>
+  {% if result.validation_errors %}<div class="checks-ok-toggle subtle">格式校验错误见上方对话中的「系统校验」一步。</div>{% endif %}
+</details>

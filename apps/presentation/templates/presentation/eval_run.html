@@ -1,169 +1,43 @@
 {% extends "presentation/base.html" %}
 {% load static %}
-{% block title %}{{ result.case_id }}#{{ result.run }} · 评测运行{% endblock %}
+{% block title %}{% if desc %}{{ desc.title }}{% else %}{{ result.case_id }}{% endif %} · 第 {{ result.run }} 次运行{% endblock %}
 {% block page_class %}page page-wide{% endblock %}
 {% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
-{% block breadcrumbs %}<a href="{% url 'ui-evals' %}">评测</a><a href="{% url 'ui-eval-report' name %}">报告 {{ meta.started_at|default:name }}</a><span aria-current="page">{{ result.case_id }}#{{ result.run }}</span>{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-evals' %}">评测</a>{% if case %}<a href="{% url 'ui-eval-case' result.case_id %}">{{ desc.title|truncatechars:24 }}</a>{% endif %}<span aria-current="page">{{ info.started_at }} · 第 {{ result.run }} 次</span>{% endblock %}
 {% block content %}
 <div class="page-header">
   <div class="titles">
-    <span class="eyebrow"><svg class="icon"><use href="#i-flask"/></svg> 评测运行</span>
-    <h1 class="row"><span class="mono">{{ result.case_id }}#{{ result.run }}</span>
-      {% if result.passed %}<span class="cell-pill cell-pass verdict-big">PASS</span>{% else %}<span class="cell-pill cell-fail verdict-big">FAIL</span>{% endif %}</h1>
+    <span class="eyebrow"><svg class="icon"><use href="#i-message"/></svg> 一次运行的完整对话</span>
+    <h1 class="row">{% if desc %}{{ desc.title }}{% else %}{{ result.case_id }}{% endif %}
+      {% if result.passed %}<span class="result-badge ok big"><svg class="icon"><use href="#i-check-circle"/></svg> 通过</span>{% else %}<span class="result-badge fail big"><svg class="icon"><use href="#i-x-circle"/></svg> 未通过</span>{% endif %}</h1>
     <div class="row subtle">
-      {% if case %}<span>{{ case.title }}</span><span>·</span>{% endif %}
-      <span>{{ checks|length }} 项检查{% if failed_count %}，<span style="color:var(--danger)">失败 {{ failed_count }} 项</span>{% endif %}</span>
-      <span>·</span><span class="tabular">{{ result.seconds }}s</span>
-      <span>·</span>{% if meta.mock %}<span class="badge badge-outline">mock</span>{% else %}<span class="mono">{{ meta.model|default:"-" }}</span>{% endif %}
+      <span class="tabular">{{ info.started_at }}</span><span>·</span>
+      {% if info.mock %}<span class="badge badge-outline">固定输出（mock）</span>{% else %}<span class="mono">{{ info.model|default:"-" }}</span>{% endif %}
+      <span>·</span><span>第 {{ result.run }} 次运行</span><span>·</span><span class="tabular">耗时 {{ result.seconds }}s</span>
     </div>
   </div>
   <div class="page-actions">
-    <a class="btn btn-secondary" href="{% url 'ui-eval-cases' %}#{{ result.case_id }}"><svg class="icon"><use href="#i-book"/></svg> 测例说明</a>
-    <a class="btn btn-secondary" href="{% url 'ui-eval-report' name %}"><svg class="icon"><use href="#i-file-text"/></svg> 返回报告</a>
+    <button type="button" class="btn btn-secondary" data-copy-link="{{ share_url }}"><svg class="icon"><use href="#i-external"/></svg> 复制链接</button>
+    {% if case %}<a class="btn btn-secondary" href="{% url 'ui-eval-case' result.case_id %}"><svg class="icon"><use href="#i-book"/></svg> 测例与历次运行</a>{% endif %}
+    <a class="btn btn-secondary" href="{% url 'ui-eval-report' name %}"><svg class="icon"><use href="#i-list"/></svg> 这次评测</a>
   </div>
 </div>
 
-{% if result.error %}
-<div class="alert alert-danger" style="margin-bottom: var(--sp-5)"><svg class="icon"><use href="#i-x-circle"/></svg>
-  <div style="min-width:0;flex:1"><div class="alert-title">运行出错</div><pre style="margin-top: var(--sp-2)">{{ result.error }}</pre></div></div>
-{% endif %}
+{% include "presentation/_eval_verdict.html" %}
 
-{% if failed_count %}
-<div class="alert alert-danger fail-summary"><svg class="icon"><use href="#i-x-circle"/></svg>
-  <div style="min-width:0;flex:1"><div class="alert-title">{{ failed_count }} 项判分检查失败 · <a href="#checks">查看全部检查</a></div>
-    <ul>{% for c in checks %}{% if not c.ok %}<li><code>{{ c.name }}</code> {{ c.detail|truncatechars:200 }}</li>{% endif %}{% endfor %}</ul></div></div>
-{% endif %}
-
-<div class="split">
-<div class="stack-lg">
-
-  <section class="card section-anchor" id="case">
-    <div class="card-header"><h2>测例</h2>{% if case %}<span class="aside"><span class="badge badge-outline mono">{{ case.id }}</span></span>{% endif %}</div>
-    {% if case %}
-    <div class="card-body">
-      <dl class="kv">
-        <dt>标题</dt><dd>{{ case.title }}</dd>
-        <dt>考点</dt><dd>{{ case.description }}</dd>
-        <dt>项目</dt><dd>{{ case.project.name }} <span class="badge">{{ case.project.project_type }}</span>{% if case.project.requirements %}<div class="quote" style="margin-top: var(--sp-2)">{{ case.project.requirements }}</div>{% endif %}</dd>
-        <dt>用户请求</dt><dd><div class="quote">{{ case.request }}</div></dd>
-        <dt>背景</dt><dd>{% if case.context %}<div class="quote">{{ case.context }}</div>{% else %}<span class="subtle">无</span>{% endif %}</dd>
-      </dl>
-    </div>
-    <details class="output" style="border-top: 1px solid var(--divider)">
-      <summary>期望、模拟确认与核查步骤 <span class="aside subtle">JSON</span></summary>
-      <div class="code-wrap"><button type="button" class="btn btn-secondary btn-sm copy" data-copy="case-expected">复制</button><pre class="json" id="case-expected">{{ case.expected_json }}</pre></div>
-    </details>
-    {% else %}
-    <div class="empty"><h3>找不到测例</h3><p>tests/cases/ 中没有 {{ result.case_id }}。</p></div>
-    {% endif %}
-  </section>
-
-  <section class="card section-anchor" id="outputs">
-    <div class="card-header"><h2>模型原始输出</h2><span class="aside subtle">{{ raw_outputs|length }} 次</span></div>
-    {% for raw in raw_outputs %}
-    <details class="output"{% if forloop.first %} open{% endif %}>
-      <summary>第 {{ forloop.counter }} 次输出 <span class="aside subtle tabular">{{ raw|length }} 字符</span></summary>
-      <div class="code-wrap"><button type="button" class="btn btn-secondary btn-sm copy" data-copy="raw-{{ forloop.counter }}">复制</button><pre class="json" id="raw-{{ forloop.counter }}">{{ raw }}</pre></div>
-    </details>
-    {% empty %}<div class="empty"><p>没有模型输出。</p></div>{% endfor %}
-  </section>
-
-  <section class="card section-anchor" id="activities">
-    <div class="card-header"><h2>解析后的活动</h2><span class="aside subtle">{{ activities|length }} 项</span></div>
-    {% for a in activities %}
-    <div class="act">
-      <div class="act-head">
-        <span class="activity-index">[{{ a.index }}]</span>
-        <h3>{{ a.work_summary }}</h3>
-        <span class="badge">{{ a.work_type }}</span>
-        <span class="badge status-{{ a.mapping_status }}">{{ a.mapping_status }}</span>
-      </div>
-      <dl class="kv">
-        <dt>条款</dt><dd class="rule-ids">{% for rid in a.matched_rule_ids %}<code>{{ rid }}</code>{% empty %}<span class="subtle">无</span>{% endfor %}</dd>
-        <dt>建议范围</dt><dd>{{ a.suggested_scope|default:"-" }}</dd>
-        <dt>理由</dt><dd>{{ a.reason }}</dd>
-        <dt>核查项</dt><dd>{% if a.review_texts %}<ul>{% for t in a.review_texts %}<li>{{ t }}</li>{% endfor %}</ul>{% else %}<span class="subtle">无</span>{% endif %}</dd>
-        <dt>对齐</dt><dd>{% if a.aligned_to is not None %}期望 activity[{{ a.aligned_to }}]{% else %}<span class="badge badge-warning">未对齐（多拆）</span>{% endif %}</dd>
-      </dl>
-    </div>
-    {% empty %}<div class="empty"><p>没有通过校验的活动。</p></div>{% endfor %}
-    {% if result.validation_errors %}
-    <details class="output" style="border-top: 1px solid var(--divider)">
-      <summary><span style="color:var(--danger)">校验错误</span></summary>
-      <div class="code-wrap"><pre class="json">{{ validation_errors }}</pre></div>
-    </details>
-    {% endif %}
-  </section>
-
-  <section class="card section-anchor" id="records">
-    <div class="card-header"><h2>模拟确认后入库的记录</h2><span class="aside subtle">{{ records|length }} 条</span></div>
-    {% for rec in records %}
-    <div class="act">
-      <div class="act-head">
-        <h3>{{ rec.work_summary }}</h3>
-        <span class="badge">{{ rec.work_type_label }}</span>
-        <span class="badge status-{{ rec.mapping_status }}">{{ rec.mapping_status_label }}</span>
-        <span class="badge badge-outline">v{{ rec.version }}</span>
-      </div>
-      <dl class="kv">
-        <dt>采用范围</dt><dd>{{ rec.adopted_scope }} <span class="subtle">（{{ rec.adoption_extent_label }}）</span></dd>
-        <dt>条款</dt><dd>{% for rule in rec.rules %}<div><code>{{ rule.rule_id }}</code> {{ rule.title }}</div>{% empty %}<span class="subtle">无</span>{% endfor %}</dd>
-        <dt>理由</dt><dd>{{ rec.reason }}</dd>
-        {% if rec.note %}<dt>备注</dt><dd>{{ rec.note }}</dd>{% endif %}
-        <dt>核查</dt><dd><span class="badge review-{{ rec.review_progress.status }}">{{ rec.review_progress.checked }}/{{ rec.review_progress.total }}</span>
-          {% if rec.review_items %}<ul class="review-list">{% for item in rec.review_items %}<li class="{% if item.checked %}is-checked{% endif %}"><svg class="icon"><use href="#i-{% if item.checked %}check-circle{% else %}x-circle{% endif %}"/></svg><span>{{ item.text }}</span></li>{% endfor %}</ul>{% endif %}</dd>
-      </dl>
-    </div>
-    {% empty %}<div class="empty"><p>没有入库记录（确认步骤未执行或未采用任何活动）。</p></div>{% endfor %}
-  </section>
-
-  <section class="card section-anchor" id="checks">
-    <div class="card-header"><h2>判分检查</h2>
-      <span class="aside">{% if failed_count %}<span class="badge badge-danger">{{ failed_count }} 项失败</span>{% endif %}<span class="badge badge-success">{{ passed_count }} 项通过</span></span></div>
-    <ul class="checks">
-    {% for c in checks %}
-      <li class="check {% if c.ok %}ok{% else %}fail{% endif %}"><svg class="icon"><use href="#i-{% if c.ok %}check-circle{% else %}x-circle{% endif %}"/></svg>
-        <div><span class="check-name">{{ c.name }}</span>{% if c.detail and c.name != "traceback" %} <span class="check-detail">{{ c.detail }}</span>{% endif %}</div>
-        {% if c.detail and c.name == "traceback" %}<pre>{{ c.detail }}</pre>{% endif %}</li>
-    {% empty %}<li class="check"><span></span><span class="subtle">没有判分检查。</span></li>{% endfor %}
-    </ul>
-  </section>
-
-  <section class="card section-anchor" id="exports">
-    <div class="card-header"><h2>导出内容</h2><span class="aside subtle">{{ exports|length }} 份</span></div>
-    {% for key, text in exports %}
-    <details class="output"{% if forloop.first %} open{% endif %}>
-      <summary>步骤 <span class="mono">{{ key }}</span></summary>
-      <div class="code-wrap"><button type="button" class="btn btn-secondary btn-sm copy" data-copy="export-{{ forloop.counter }}">复制</button><pre id="export-{{ forloop.counter }}">{{ text }}</pre></div>
-    </details>
-    {% empty %}<div class="empty"><p>没有导出。</p></div>{% endfor %}
-  </section>
-
+<div class="split trace-split">
+  <div class="stack-lg">
+    {% include "presentation/_eval_transcript.html" %}
+    {% include "presentation/_eval_checks.html" %}
+  </div>
+  <aside class="stack">
+    <section class="card expect-aside">
+      <div class="card-header"><h3>期望输出</h3><span class="aside subtle">对照用</span></div>
+      <div class="card-body">{% if desc %}{% include "presentation/_eval_expected.html" with d=desc %}{% else %}<p class="subtle">找不到这个测例的定义。</p>{% endif %}</div>
+    </section>
+  </aside>
 </div>
 
-<aside class="stack">
-  <section class="card">
-    <div class="card-header"><h3>本次运行</h3><span class="aside">{% if result.passed %}<span class="badge badge-success">通过</span>{% else %}<span class="badge badge-danger">未通过</span>{% endif %}</span></div>
-    <div class="card-body">
-      <div class="progress" data-status="{% if failed_count %}in_progress{% else %}completed{% endif %}" style="margin-bottom: var(--sp-4)"><span class="progress-track"><span class="progress-fill" style="width:{% if checks %}{% widthratio passed_count checks|length 100 %}{% else %}0{% endif %}%"></span></span><span class="progress-text">{{ passed_count }}/{{ checks|length }}</span></div>
-      <dl class="kv">
-        <dt>耗时</dt><dd class="tabular">{{ result.seconds }}s</dd>
-        <dt>模型</dt><dd class="mono">{{ meta.model|default:"-" }}</dd>
-        <dt>报告</dt><dd><a class="mono" href="{% url 'ui-eval-report' name %}">{{ name }}</a></dd>
-      </dl>
-    </div>
-  </section>
-  <nav class="card card-body run-nav" aria-label="本页章节">
-    <a href="#case"><svg class="icon"><use href="#i-book"/></svg> 测例</a>
-    <a href="#outputs"><svg class="icon"><use href="#i-message"/></svg> 模型原始输出<span class="count">{{ raw_outputs|length }}</span></a>
-    <a href="#activities"><svg class="icon"><use href="#i-list"/></svg> 解析后的活动<span class="count">{{ activities|length }}</span></a>
-    <a href="#records"><svg class="icon"><use href="#i-layers"/></svg> 入库记录<span class="count">{{ records|length }}</span></a>
-    <a href="#checks"><svg class="icon"><use href="#i-shield"/></svg> 判分检查<span class="count{% if failed_count %} bad{% endif %}">{% if failed_count %}{{ failed_count }} 失败{% else %}{{ checks|length }}{% endif %}</span></a>
-    <a href="#exports"><svg class="icon"><use href="#i-download"/></svg> 导出内容<span class="count">{{ exports|length }}</span></a>
-  </nav>
-</aside>
-</div>
-
-<div id="eval-i18n" hidden><span data-k="copied">已复制</span></div>
+<div id="eval-i18n" hidden><span data-k="copied">已复制</span><span data-k="link_copied">链接已复制</span><span data-k="collapse">收起</span></div>
 {% endblock %}
 {% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}

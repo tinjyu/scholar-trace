@@ -1,0 +1,30 @@
+{% comment %}Expected output of one case, from case_describe. Expects d (describe_case).{% endcomment %}
+<div class="exp-block">
+  <div class="exp-step"><span class="exp-num">1</span>分析：{{ d.expected.count.text }}</div>
+  {% for a in d.expected.activities %}
+  <div class="exp-act">
+    <div class="exp-act-head"><span class="badge badge-outline">第 {{ a.number }} 项</span><strong>{{ a.name }}</strong></div>
+    <ul class="exp-points">
+      {% for p in a.points %}<li class="{% if p.bad %}is-bad{% endif %}">{{ p.text }}</li>{% endfor %}
+      {% if a.acceptable %}<li><details class="exp-more"><summary>可以引用 {{ a.acceptable|length }} 条（引不引都行）</summary><span class="subtle">{% for t in a.acceptable %}「{{ t }}」{% if not forloop.last %}、{% endif %}{% endfor %}</span></details></li>{% endif %}
+    </ul>
+    <div class="subtle exp-kw">靠这些关键词认出这一项：{{ a.keywords|join:" / " }}</div>
+  </div>
+  {% endfor %}
+  {% for line in d.expected.extra %}<div class="subtle">{{ line }}</div>{% endfor %}
+</div>
+<div class="exp-block">
+  <div class="exp-step"><span class="exp-num">2</span>用户确认</div>
+  <p class="exp-text">{{ d.confirmation.summary }}。<span class="subtle">{{ d.confirmation.note }}</span></p>
+  {% for line in d.confirmation.extra %}<div class="subtle">{{ line }}</div>{% endfor %}
+</div>
+<div class="exp-block">
+  <div class="exp-step"><span class="exp-num">3</span>确认之后</div>
+  <ul class="exp-points">{% for p in d.after_confirm.points %}<li>{{ p.text }}</li>{% endfor %}</ul>
+</div>
+{% if d.steps %}
+<div class="exp-block">
+  <div class="exp-step"><span class="exp-num">4</span>核查与导出</div>
+  <ol class="exp-steps">{% for s in d.steps %}<li>{{ s.text }}</li>{% endfor %}</ol>
+</div>
+{% endif %}

@@ -1,0 +1,12 @@
+{% comment %}First screen answer: did it pass, and where did it go wrong. Expects result, turns, first_fail, failures, checks.{% endcomment %}
+{% if result.passed %}
+<div class="verdict ok"><svg class="icon"><use href="#i-check-circle"/></svg>
+  <div><div class="verdict-title">每一步都符合期望</div><div class="subtle">{{ checks|length }} 项判分检查全部通过。</div></div></div>
+{% else %}
+<div class="verdict fail"><svg class="icon"><use href="#i-x-circle"/></svg>
+  <div>
+    {% if first_fail %}<a class="verdict-title" href="#turn-{{ first_fail.number }}">失败在第 {{ first_fail.number }} 步（{{ first_fail.role_label }} · {{ first_fail.title }}）：{{ first_fail.fails.0|default:"不符合期望" }}</a>
+    {% else %}<div class="verdict-title">{{ failures.0|default:"运行出错" }}</div>{% endif %}
+    {% if failures|length > 1 %}<ul class="verdict-more">{% for f in failures %}{% if not forloop.first %}<li>{{ f }}</li>{% endif %}{% endfor %}</ul>{% endif %}
+  </div></div>
+{% endif %}
