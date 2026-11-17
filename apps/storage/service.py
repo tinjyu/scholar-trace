@@ -572,7 +572,9 @@ def _render_markdown(project: Project, records: list[UsageRecord], exported_at: 
             f"- 采用范围：{record.adopted_scope}（{ADOPTION_EXTENT_LABELS[record.adoption_extent]}）"
         )
         lines.append(f"- 发生时间：{_local(record.occurred_at)}")
-        tool = " / ".join(filter(None, [record.agent_name, record.model_name]))
+        # The built-in analysis writes an internal agent id; show it in plain words.
+        agent = "ScholarTrace 分析" if record.agent_name == "scholar-trace-llm" else record.agent_name
+        tool = " / ".join(filter(None, [agent, record.model_name]))
         if tool:
             lines.append(f"- 使用工具：{tool}")
         if record.source == UsageRecord.Source.MANUAL:
