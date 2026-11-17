@@ -1,35 +1,150 @@
 {% extends "presentation/base.html" %}
-{% block title %}手動補記{% endblock %}
+{% block title %}手动补记{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-projects' %}">项目</a><a class="hide-sm" href="{% url 'ui-project' project.id %}">{{ project.name }}</a><span aria-current="page">手动补记</span>{% endblock %}
+{% block extra_css %}
+<style>
+  .card-header .step-num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: var(--fw-semibold); background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-soft-2); flex: none; }
+  .card-header .subtle { margin-left: auto; }
+  .rule-tools { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-2); }
+  .rule-tools .input-icon { flex: 1; max-width: 360px; }
+  .rule-scroll { max-height: 380px; overflow-y: auto; padding-right: 2px; }
+  .id-note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-xs); color: var(--text-tertiary); }
+  .id-note code { font-size: 11px; }
+  .mapping-hint[hidden] { display: none; }
+</style>
+{% endblock %}
 {% block content %}
-<h1>手動補記</h1>
-<p class="muted">補記已實際採用、但未經 Agent 接入的 AI 工作。發生時間可填原先使用 AI 的時間。</p>
-<form method="post" class="form card">{% csrf_token %}
-  <input type="hidden" name="record_id" value="{{ values.record_id }}">
-  <input type="hidden" name="operation_id" value="{{ values.operation_id }}">
-  <label>工作內容 <input name="work_summary" required value="{{ values.work_summary|default:'' }}" placeholder="AI 做了甚麼工作"></label>
-  <div class="grid">
-    <label>工作類別 <select name="work_type">{% for value, label in work_type_choices %}
-      <option value="{{ value }}" {% if values.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label>匹配狀態 <select name="mapping_status">{% for value, label in mapping_choices %}
-      <option value="{{ value }}" {% if values.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label>發生時間 <input type="datetime-local" name="occurred_at" value="{{ values.occurred_at }}"></label>
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-file-plus"/></svg> {{ project.name }}</span>
+    <h1>手动补记</h1>
+    <p class="page-desc">补记已经实际采用、但没有经过 Agent 接入的 AI 工作，例如在网页版对话里完成的润色或翻译。发生时间可以填当时使用 AI 的时间。</p>
   </div>
-  <fieldset><legend>匹配條款</legend>{% for ref in rule_options %}
-    <label class="rule"><input type="checkbox" name="rule_ids" value="{{ ref.rule_id }}" {% if ref.rule_id in values.rule_ids %}checked{% endif %}>
-      <strong>{{ ref.title }}</strong>{% if ref.usage_level %} <span class="badge">{{ ref.usage_level }}</span>{% endif %} <span class="muted">{{ ref.source_ref }}</span></label>
-    {% empty %}<p class="muted">規則庫沒有適用的條款。</p>{% endfor %}</fieldset>
-  <label>歸類理由（已匹配時必填） <textarea name="reason" rows="2">{{ values.reason|default:'' }}</textarea></label>
-  <div class="grid">
-    <label>實際採用範圍 <input name="adopted_scope" required value="{{ values.adopted_scope|default:'' }}"></label>
-    <fieldset class="extent"><legend>採用程度</legend>{% for value, label in extent_choices %}
-      <label><input type="radio" name="adoption_extent" value="{{ value }}" {% if values.adoption_extent == value %}checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
-  </div>
-  <div class="grid">
-    <label>工具 <input name="agent_name" value="{{ values.agent_name|default:'' }}" placeholder="例如 ChatGPT 網頁版"></label>
-    <label>模型 <input name="model_name" value="{{ values.model_name|default:'' }}"></label>
-  </div>
-  <label>核查項（每行一項） <textarea name="review_text" rows="3">{{ values.review_text|default:'' }}</textarea></label>
-  <label>備註 <input name="note" value="{{ values.note|default:'' }}"></label>
-  <button type="submit">確認補記</button>
-</form>
+</div>
+
+<div class="split">
+  <form method="post" class="stack" id="manual-form">{% csrf_token %}
+    {# Ids are generated once per page load; resubmitting the same form is recognised as a retry. #}
+    <input type="hidden" name="record_id" value="{{ values.record_id }}">
+    <input type="hidden" name="operation_id" value="{{ values.operation_id }}">
+
+    <section class="card">
+      <div class="card-header"><span class="step-num">1</span><h3>AI 做了什么</h3></div>
+      <div class="card-body stack-lg">
+        <label class="field"><span class="label">工作内容</span>
+          <input class="input" name="work_summary" required value="{{ values.work_summary|default:'' }}" placeholder="例如：把中文摘要翻译成英文"></label>
+        <div class="grid-3">
+        <label class="field"><span class="label">发生时间</span>
+          <input class="input" type="datetime-local" name="occurred_at" value="{{ values.occurred_at }}"></label>
+        <label class="field"><span class="label">工具 <span class="opt">· 可选</span></span>
+          <input class="input" name="agent_name" value="{{ values.agent_name|default:'' }}" placeholder="例如：ChatGPT 网页版"></label>
+        <label class="field"><span class="label">模型 <span class="opt">· 可选</span></span>
+          <input class="input" name="model_name" value="{{ values.model_name|default:'' }}" placeholder="例如：GPT-5"></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><span class="step-num">2</span><h3>对照指南归类</h3></div>
+      <div class="card-body stack-lg">
+        <div class="form-grid">
+          <label class="field"><span class="label">工作类别</span>
+            <select class="select" name="work_type">{% for value, label in work_type_choices %}
+              <option value="{{ value }}" {% if values.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+          <label class="field"><span class="label">匹配状态</span>
+            <select class="select" name="mapping_status" data-mapping>{% for value, label in mapping_choices %}
+              <option value="{{ value }}" {% if values.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        </div>
+        <fieldset>
+          <legend>匹配条款 <span class="subtle">· 已选 <span data-rule-count>{{ values.rule_ids|length }}</span> 条</span></legend>
+          {% if rule_options %}
+          <div class="rule-tools">
+            <div class="input-icon"><svg class="icon"><use href="#i-search"/></svg>
+              <input class="input input-sm" type="search" placeholder="按名称、编号或使用程度筛选" aria-label="筛选条款" data-rule-filter></div>
+            <span class="subtle">共 {{ rule_options|length }} 条</span>
+          </div>
+          <div class="rule-list rule-scroll">
+            {% for ref in rule_options %}{% if ref.rule_id in values.rule_ids %}{% include "presentation/_rule_option.html" with name="rule_ids" checked=True %}{% endif %}{% endfor %}
+            {% for ref in rule_options %}{% if ref.rule_id not in values.rule_ids %}{% include "presentation/_rule_option.html" with name="rule_ids" checked=False %}{% endif %}{% endfor %}
+          </div>
+          {% else %}<p class="muted">规则库没有适用于此项目类别的条款。</p>{% endif %}
+        </fieldset>
+        <label class="field"><span class="label">归类理由 <span class="opt" data-reason-opt>· 已匹配条款时必填</span></span>
+          <textarea class="textarea" name="reason" rows="2" placeholder="为什么这项工作属于所选条款">{{ values.reason|default:'' }}</textarea></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><span class="step-num">3</span><h3>采用范围与核查</h3></div>
+      <div class="card-body stack-lg">
+        <div class="form-grid">
+          <fieldset class="field"><legend>采用程度</legend>
+            <div class="choice">{% for value, label in extent_choices %}
+              <label><input type="radio" name="adoption_extent" value="{{ value }}" {% if values.adoption_extent == value %}checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+          </fieldset>
+          <label class="field"><span class="label">实际采用范围</span>
+            <input class="input" name="adopted_scope" required value="{{ values.adopted_scope|default:'' }}" placeholder="例如：英文摘要全文">
+            <span class="help">部分采用时请写实际采用的部分。</span></label>
+        </div>
+        <label class="field"><span class="label">核查项 <span class="opt">· 每行一项，保存后全部为未检查</span></span>
+          <textarea class="textarea" name="review_text" rows="3" placeholder="例如：核对专业术语的译法">{{ values.review_text|default:'' }}</textarea></label>
+        <label class="field"><span class="label">备注 <span class="opt">· 可选</span></span>
+          <input class="input" name="note" value="{{ values.note|default:'' }}" placeholder="补充说明"></label>
+      </div>
+    </section>
+
+    <div class="submit-bar">
+      <span class="id-note"><svg class="icon"><use href="#i-shield"/></svg><span>记录编号 <code>{{ values.record_id|slice:":8" }}</code> 已预先生成，重复提交不会重复建立记录。</span></span>
+      <button class="btn btn-primary" type="submit" data-busy="正在保存…"><svg class="icon"><use href="#i-check"/></svg><span data-label>确认补记</span></button>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h3>什么时候用手动补记</h3></div>
+      <div class="card-body stack">
+        <p class="muted">没有接入 ScholarTrace 的 AI 工具（网页版对话、写作插件等）产生、且你实际采用了的内容。</p>
+        <p class="muted">如果能拿到原始请求，优先用 <a href="{% url 'ui-analyze' project.id %}">分析 AI 请求</a>，由 AI 先拆分并对照条款。</p>
+      </div>
+    </section>
+    <div class="alert"><svg class="icon"><use href="#i-info"/></svg><div>补记的记录会标为“手动补记”，与 Agent 提交的记录一样需要逐项核查。</div></div>
+  </aside>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.getElementById("manual-form");
+  if (!form) return;
+  var count = form.querySelector("[data-rule-count]");
+  form.addEventListener("change", function (event) {
+    if (event.target.name === "rule_ids" && count) count.textContent = form.querySelectorAll('input[name="rule_ids"]:checked').length;
+  });
+  var filter = form.querySelector("[data-rule-filter]");
+  if (filter) {
+    filter.addEventListener("input", function () {
+      var needle = filter.value.trim().toLowerCase();
+      form.querySelectorAll(".rule-option").forEach(function (option) {
+        option.hidden = !!needle && option.textContent.toLowerCase().indexOf(needle) === -1;
+      });
+    });
+    filter.addEventListener("keydown", function (event) { if (event.key === "Enter") event.preventDefault(); });
+  }
+  // The reason is only required for matched records.
+  var mapping = form.querySelector("[data-mapping]");
+  var reason = form.elements.reason;
+  var sync = function () {
+    reason.required = mapping.value === "matched";
+    form.querySelector("[data-reason-opt]").textContent = reason.required ? "· 必填" : "· 已匹配条款时必填";
+  };
+  mapping.addEventListener("change", sync);
+  sync();
+  // One submission per page load; the pre-generated ids make retries safe anyway.
+  var sent = false;
+  form.addEventListener("submit", function (event) {
+    if (sent) { event.preventDefault(); return; }
+    sent = true;
+  });
+})();
+</script>
 {% endblock %}
