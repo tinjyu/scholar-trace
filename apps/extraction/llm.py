@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from apps.contracts import AnalysisResult
 
@@ -96,24 +96,51 @@ def analyze(
     complete: Optional[Callable[[list[dict]], str]] = None,
     model_name: str = "",
     max_attempts: int = 2,
+    on_event: Optional[Callable[[dict[str, Any]], None]] = None,
 ) -> AnalysisOutcome:
-    """Ask the model for an analysis; retry once with validation errors."""
+    """Ask the model for an analysis; retry once with validation errors.
+
+    ``on_event`` (optional) receives the conversation as it happens, one dict
+    per event, in order:
+
+    - ``{"type": "message", "attempt": 0, "role": "system"|"user", "content"}``
+      for the initial messages;
+    - ``{"type": "response", "attempt": n, "content"}`` for each model reply;
+    - ``{"type": "validation", "attempt": n, "ok", "errors"}`` after each reply;
+    - ``{"type": "message", "attempt": n, "role": "user", "content",
+      "correction": True}`` when validation errors are sent back for a retry.
+
+    Events only carry message text, never client configuration (API key,
+    base URL). Without ``on_event`` the behaviour is unchanged.
+    """
+    emit = on_event or (lambda event: None)
     if complete is None:
         client = LLMClient()
         complete, model_name = client.complete, client.model
     messages = build_messages(project, catalog, request_text, context)
+    for message in messages:
+        emit({"type": "message", "attempt": 0, "role": message["role"],
+              "content": message["content"]})
     outcome = AnalysisOutcome(analysis=None, model_name=model_name)
-    for _ in range(max_attempts):
+    for attempt in range(1, max_attempts + 1):
         raw = complete(messages)
         outcome.raw_outputs.append(raw)
+        emit({"type": "response", "attempt": attempt, "content": raw})
         try:
             outcome.analysis = validate_analysis(raw, catalog, project.project_type)
+            emit({"type": "validation", "attempt": attempt, "ok": True, "errors": []})
             return outcome
         except AnalysisError as exc:
             outcome.errors.append(exc.errors)
+            emit({"type": "validation", "attempt": attempt, "ok": False, "errors": exc.errors})
+            if attempt == max_attempts:
+                break
+            correction = correction_message(exc.errors)
+            emit({"type": "message", "attempt": attempt, "role": "user",
+                  "content": correction, "correction": True})
             messages = [
                 *messages,
                 {"role": "assistant", "content": raw},
-                {"role": "user", "content": correction_message(exc.errors)},
+                {"role": "user", "content": correction},
             ]
     return outcome
