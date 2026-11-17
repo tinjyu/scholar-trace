@@ -32,8 +32,11 @@ urlpatterns = [
     path("ui/evals/", eval_pages.evals_page, name="ui-evals"),
     path("ui/evals/run/", eval_pages.run_page, name="ui-eval-progress"),
     path("ui/evals/run/status", eval_pages.run_status, name="ui-eval-status"),
-    path("ui/evals/cases/", eval_pages.cases_page, name="ui-eval-cases"),
+    path("ui/evals/cases/", eval_pages.cases_page, name="ui-eval-cases"),  # old list -> home
+    path("ui/evals/cases/<str:case_id>/", eval_pages.case_page, name="ui-eval-case"),
     path("ui/evals/reports/<str:name>/", eval_pages.report_page, name="ui-eval-report"),
     path("ui/evals/reports/<str:name>/<str:case_id>/<int:run>/", eval_pages.result_page,
+         name="ui-eval-run-old"),  # old run URL -> runs/
+    path("ui/evals/runs/<str:name>/<str:case_id>/<int:run>/", eval_pages.trace_page,
          name="ui-eval-run"),
 ]
