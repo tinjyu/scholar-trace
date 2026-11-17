@@ -2,17 +2,57 @@
 
 from __future__ import annotations
 
-from django.http import Http404
-from django.shortcuts import render
+from django.http import Http404, JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET, require_http_methods
 
-from . import evals
+from . import eval_runner, evals
 
 
-def evals_page(request):
+def _int(value, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def evals_page(request, errors=None, form=None):
+    cases = evals.load_cases()
+    llm_problem = eval_runner.llm_problem()
+    if form is None:
+        form = {"cases": [c["id"] for c in cases], "repeat": 1, "concurrency": 4,
+                "mock": bool(llm_problem)}
     return render(request, "presentation/evals.html", {
         "reports": evals.list_reports(),
-        "case_titles": {c["id"]: c.get("title", "") for c in evals.load_cases()},
+        "cases": cases,
+        "case_titles": {c["id"]: c.get("title", "") for c in cases},
+        "llm_problem": llm_problem, "job": eval_runner.status(), "form": form,
+        "errors": errors or [], "max_repeat": eval_runner.MAX_REPEAT,
+        "max_concurrency": eval_runner.MAX_CONCURRENCY,
     })
+
+
+@require_http_methods(["GET", "POST"])
+def run_page(request):
+    """GET: progress of the current/last evaluation. POST: start a new one."""
+    if request.method == "POST":
+        form = {"cases": request.POST.getlist("cases"),
+                "repeat": _int(request.POST.get("repeat"), 0),
+                "concurrency": _int(request.POST.get("concurrency"), 0),
+                "mock": request.POST.get("mode") == "mock"}
+        try:
+            eval_runner.start(form["cases"], form["repeat"], form["mock"], form["concurrency"])
+        except eval_runner.EvalError as exc:
+            response = evals_page(request, errors=[str(exc)], form=form)
+            response.status_code = 400
+            return response
+        return redirect("ui-eval-progress")
+    return render(request, "presentation/eval_progress.html", {"job": eval_runner.status()})
+
+
+@require_GET
+def run_status(request):
+    return JsonResponse({"job": eval_runner.status()})
 
 
 def _report_or_404(name: str) -> dict:
@@ -41,7 +81,7 @@ def report_page(request, name):
     })
 
 
-def run_page(request, name, case_id, run):
+def result_page(request, name, case_id, run):
     report = _report_or_404(name)
     if not evals.CASE_ID.match(case_id):
         raise Http404("case 不存在")

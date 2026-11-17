@@ -28,8 +28,10 @@ urlpatterns = [
     path("ui/records/<uuid:record_id>/", pages.record_page, name="ui-record"),
     # Evaluation panel (reports/ and tests/cases/, read-only).
     path("ui/evals/", eval_pages.evals_page, name="ui-evals"),
+    path("ui/evals/run/", eval_pages.run_page, name="ui-eval-progress"),
+    path("ui/evals/run/status", eval_pages.run_status, name="ui-eval-status"),
     path("ui/evals/cases/", eval_pages.cases_page, name="ui-eval-cases"),
     path("ui/evals/reports/<str:name>/", eval_pages.report_page, name="ui-eval-report"),
-    path("ui/evals/reports/<str:name>/<str:case_id>/<int:run>/", eval_pages.run_page,
+    path("ui/evals/reports/<str:name>/<str:case_id>/<int:run>/", eval_pages.result_page,
          name="ui-eval-run"),
 ]

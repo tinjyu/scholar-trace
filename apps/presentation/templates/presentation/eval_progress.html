@@ -1,0 +1,61 @@
+{% extends "presentation/base.html" %}
+{% block title %}評測進度{% endblock %}
+{% block content %}
+<p><a href="{% url 'ui-evals' %}">← 評測</a></p>
+<h1>評測進度</h1>
+{% if not job %}
+<p class="muted">還沒有從網頁發起過評測。</p>
+{% else %}
+<div id="eval-progress" data-status="{% url 'ui-eval-status' %}" data-report="{% url 'ui-eval-report' 'rollout_00000000_000000' %}">
+  <dl class="meta">
+    <dt>開始時間</dt><dd>{{ job.started_at }}</dd>
+    <dt>模式</dt><dd>{% if job.mock %}mock{% else %}真實模型{% endif %}；重複 {{ job.repeat }}；並發 {{ job.concurrency }}</dd>
+    <dt>測例</dt><dd>{{ job.cases|join:"、" }}</dd>
+    <dt>狀態</dt><dd id="eval-state">{% if job.running %}執行中{% elif job.report %}已完成{% else %}失敗{% endif %}</dd>
+    <dt>進度</dt><dd><strong id="eval-count">{{ job.done }}/{{ job.total }}</strong>，通過 <span id="eval-passed">{{ job.passed }}</span></dd>
+  </dl>
+  <p id="eval-report-link">{% if job.report %}<a href="{% url 'ui-eval-report' job.report %}">查看報告 →</a>{% endif %}</p>
+  <pre id="eval-log"{% if not job.log_tail %} hidden{% endif %}>{{ job.log_tail }}</pre>
+  <ul class="checks" id="eval-results">
+    {% for r in job.results %}<li class="check {% if r.passed %}ok{% else %}fail{% endif %}">{{ r.case_id }}#{{ r.run }} {% if r.passed %}PASS{% else %}FAIL{% endif %} ({{ r.seconds }}s)</li>{% endfor %}
+  </ul>
+</div>
+<script>
+(function () {
+  var box = document.getElementById("eval-progress");
+  var startedRunning = {{ job.running|yesno:"true,false" }};
+  if (!startedRunning) return;
+  function render(job) {
+    document.getElementById("eval-count").textContent = job.done + "/" + job.total;
+    document.getElementById("eval-passed").textContent = job.passed;
+    var list = document.getElementById("eval-results");
+    list.innerHTML = "";
+    job.results.forEach(function (r) {
+      var li = document.createElement("li");
+      li.className = "check " + (r.passed ? "ok" : "fail");
+      li.textContent = r.case_id + "#" + r.run + " " + (r.passed ? "PASS" : "FAIL") + " (" + r.seconds + "s)";
+      list.appendChild(li);
+    });
+    var state = document.getElementById("eval-state");
+    if (job.running) { state.textContent = "執行中"; return true; }
+    if (job.report) {
+      state.textContent = "已完成，正在打開報告…";
+      window.location.href = box.dataset.report.replace("rollout_00000000_000000", job.report);
+    } else {
+      state.textContent = "失敗（沒有產生報告）";
+      var log = document.getElementById("eval-log");
+      log.textContent = job.log_tail; log.hidden = false;
+    }
+    return false;
+  }
+  function poll() {
+    fetch(box.dataset.status, { headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) { if (data.job && render(data.job)) setTimeout(poll, 2000); })
+      .catch(function () { setTimeout(poll, 5000); });
+  }
+  setTimeout(poll, 1500);
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -761,17 +761,23 @@ def render_markdown(results: list[RunResult], meta: dict, cases: list[dict]) -> 
     return "\n".join(lines) + "\n"
 
 
+def redact_secrets(text: str) -> str:
+    """Keep the API key out of reports even if an error message echoes it."""
+    secret = os.environ.get("SCHOLAR_TRACE_LLM_API_KEY", "").strip()
+    return text.replace(secret, "***") if len(secret) >= 8 else text
+
+
 def write_reports(results: list[RunResult], meta: dict, cases: list[dict],
                   directory: Path = REPORTS_DIR) -> tuple[Path, Path]:
     directory.mkdir(parents=True, exist_ok=True)
     stamp = meta["started_at"].replace(":", "").replace("-", "").replace(" ", "_")
     md_path = directory / f"rollout_{stamp}.md"
     json_path = directory / f"rollout_{stamp}.json"
-    md_path.write_text(render_markdown(results, meta, cases), encoding="utf-8")
-    json_path.write_text(json.dumps({
+    md_path.write_text(redact_secrets(render_markdown(results, meta, cases)), encoding="utf-8")
+    json_path.write_text(redact_secrets(json.dumps({
         "meta": meta, "summary": summarize(results),
         "results": [asdict(r) for r in results],
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    }, ensure_ascii=False, indent=2)), encoding="utf-8")
     return md_path, json_path
 
 

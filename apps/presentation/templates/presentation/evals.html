@@ -3,7 +3,36 @@
 {% block content %}
 <h1>評測</h1>
 <p class="actions"><a class="button secondary" href="{% url 'ui-eval-cases' %}">查看 10 個測例</a></p>
-{% block run_form %}{% endblock %}
+{% if job and job.running %}
+<div class="notice">評測執行中（{{ job.done }}/{{ job.total }}）。<a href="{% url 'ui-eval-progress' %}">查看進度 →</a></div>
+{% endif %}
+<section class="card">
+  <h2>發起評測</h2>
+  <form method="post" action="{% url 'ui-eval-progress' %}" class="form" id="eval-form">{% csrf_token %}
+    <fieldset class="case-pick"><legend>測例（<a href="#" data-pick="all">全選</a> · <a href="#" data-pick="none">全不選</a>）</legend>
+      {% for c in cases %}<label title="{{ c.title }}"><input type="checkbox" name="cases" value="{{ c.id }}" {% if c.id in form.cases %}checked{% endif %}> {{ c.id }} <span class="muted">{{ c.title }}</span></label>{% endfor %}
+    </fieldset>
+    <fieldset><legend>模式</legend>
+      <label><input type="radio" name="mode" value="real" {% if not form.mock %}checked{% endif %}> 真實模型</label>
+      <label><input type="radio" name="mode" value="mock" {% if form.mock %}checked{% endif %}> mock（tests/fixtures/rollout 固定輸出）</label>
+      {% if llm_problem %}<p class="notice">{{ llm_problem }}</p>{% endif %}
+    </fieldset>
+    <div class="grid">
+      <label>重複次數 <input type="number" name="repeat" min="1" max="{{ max_repeat }}" value="{{ form.repeat }}"></label>
+      <label>並發數 <input type="number" name="concurrency" min="1" max="{{ max_concurrency }}" value="{{ form.concurrency }}"></label>
+    </div>
+    <p class="muted">使用評測資料庫 scholar_trace_c（每次執行前清空），不會連到開發資料庫。同時只允許一個評測。</p>
+    <button type="submit" {% if job and job.running %}disabled{% endif %}>開始評測</button>
+  </form>
+</section>
+<script>
+document.querySelectorAll("[data-pick]").forEach(function (a) {
+  a.addEventListener("click", function (e) {
+    e.preventDefault();
+    document.querySelectorAll("#eval-form input[name=cases]").forEach(function (box) { box.checked = a.dataset.pick === "all"; });
+  });
+});
+</script>
 
 <h2>歷史報告</h2>
 {% if reports %}
