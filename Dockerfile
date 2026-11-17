@@ -14,7 +14,7 @@ RUN pip install -r requirements.txt
 COPY . .
 RUN useradd --create-home --uid 1000 app \
     && mkdir -p data reports \
-    && chown -R app:app data reports
+    && chown app:app . && chown -R app:app data reports
 USER app
 
 EXPOSE 8000

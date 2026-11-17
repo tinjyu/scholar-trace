@@ -44,6 +44,9 @@ services:
       SCHOLAR_TRACE_LLM_TIMEOUT: ${SCHOLAR_TRACE_LLM_TIMEOUT:-120}
     ports:
       - "127.0.0.1:${SCHOLAR_TRACE_PORT:-8000}:8000"
+    extra_hosts:
+      # Lets SCHOLAR_TRACE_LLM_BASE_URL point at a model server on the host.
+      - "host.docker.internal:host-gateway"
 
 volumes:
   pgdata:
