@@ -211,7 +211,16 @@ source ~/.config/scholar_trace/env.sh     # 只有使用分析頁面時需要
 
 ### 評測案例
 
-`tests/cases/` 有 10 個端到端案例，評測方式見 `scripts/run_cases.py`。
+`tests/cases/` 有 10 個端到端案例（欄位與判分規則見 [tests/cases/README.md](tests/cases/README.md)）。`scripts/run_cases.py` 對每個案例走完整流程：建立項目 → LLM 分析 → 校驗 → 按案例模擬用戶確認入庫 → 勾選／修改核查項 → 導出，並對照期望自動判分。
+
+```bash
+source ~/.config/scholar_trace/env.sh                        # 真實 LLM 需要
+.venv/bin/python scripts/run_cases.py --repeat 3 --concurrency 6
+.venv/bin/python scripts/run_cases.py --mock                 # 用 tests/fixtures/rollout/ 固定輸出離線執行
+.venv/bin/python scripts/run_cases.py --case case03 --case case07
+```
+
+腳本使用獨立資料庫 `--db`（預設 `scholar_trace_c`，需預先建立），每次執行前清空業務表，不會連到開發資料庫 `scholar_trace`。報告寫入 `reports/rollout_<時間>.md` 和 `.json`（JSON 含模型原始輸出）；`reports/` 預設不進 Git，最終報告另行提交。
 
 ## 備份
 
