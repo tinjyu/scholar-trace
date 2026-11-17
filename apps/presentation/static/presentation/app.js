@@ -238,30 +238,4 @@
       if (item.classList.contains("editing") && input) input.focus();
     });
   }
-
-  // --- Confirmation panel: dim activities that are not adopted ---------------
-  document.querySelectorAll(".activity").forEach(function (card) {
-    var adopt = card.querySelector(".adopt input");
-    if (!adopt) return;
-    var sync = function () { card.classList.toggle("skipped", !adopt.checked); };
-    adopt.addEventListener("change", function () { sync(); updateSubmitSummary(); });
-    sync();
-    // Switching to partial adoption clears the suggested scope so the user types the real one.
-    card.querySelectorAll(".extent input").forEach(function (radio) {
-      radio.addEventListener("change", function () {
-        var scope = card.querySelector("input[data-suggested]");
-        if (scope && radio.value === "partial" && radio.checked && scope.value === scope.dataset.suggested) {
-          scope.value = "";
-          scope.focus();
-        }
-      });
-    });
-  });
-
-  function updateSubmitSummary() {
-    var count = document.querySelector("[data-adopted-count]");
-    if (!count) return;
-    count.textContent = document.querySelectorAll(".activity .adopt input:checked").length;
-  }
-  updateSubmitSummary();
 })();
