@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Literal, Optional, Union
 
 from pydantic import (
     AfterValidator,
@@ -216,7 +216,8 @@ class DraftSubmission(Contract):
     """Body of POST /drafts sent by the Agent adapter."""
 
     project_id: uuid.UUID
-    analysis: AnalysisResult
+    # Validated by apps.extraction.validator, which also accepts raw model text.
+    analysis: Union[dict, list, str]
     agent_name: Annotated[str, Field(max_length=120), AfterValidator(_strip)] = ""
     model_name: Annotated[str, Field(max_length=200), AfterValidator(_strip)] = ""
     request_text: Text = ""

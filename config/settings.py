@@ -48,3 +48,6 @@ LANGUAGE_CODE = "zh-hant"
 TIME_ZONE = "Asia/Hong_Kong"
 USE_I18N = True
 USE_TZ = True
+
+# Locally curated guideline rules (rules/*.json).
+SCHOLAR_TRACE_RULES_DIR = Path(os.environ.get("SCHOLAR_TRACE_RULES_DIR", BASE_DIR / "rules"))

@@ -1,0 +1,20 @@
+{
+  "rule_set_id": "test-guide",
+  "version": "test-2026",
+  "source_title": "測試用指南（非真實條款）",
+  "source_url": "https://example.invalid/guide.pdf",
+  "rules": [
+    {"rule_id": "test.literature", "title": "文獻檢索與整理", "usage_level": "允許",
+     "text": "測試條款：可使用 AI 協助檢索與整理文獻，須自行核對來源。", "source_ref": "測試第 1 條",
+     "applies_to_work_types": ["literature_review"], "applies_to_project_types": [], "notes": ""},
+    {"rule_id": "test.polishing", "title": "語言潤色", "usage_level": "需標註",
+     "text": "測試條款：可使用 AI 潤色本人已完成的文字，須說明範圍。", "source_ref": "測試第 2 條",
+     "applies_to_work_types": ["text_polishing", "translation"], "applies_to_project_types": [], "notes": ""},
+    {"rule_id": "test.drafting", "title": "代寫核心內容", "usage_level": "禁止",
+     "text": "測試條款：不得由 AI 直接產生學位論文核心章節。", "source_ref": "測試第 3 條",
+     "applies_to_work_types": ["text_drafting"], "applies_to_project_types": ["thesis"], "notes": "僅學位論文"},
+    {"rule_id": "test.code", "title": "程式碼輔助", "usage_level": "需標註",
+     "text": "測試條款：可使用 AI 輔助除錯，須理解並測試程式碼。", "source_ref": "測試第 4 條",
+     "applies_to_work_types": ["code_assistance"], "applies_to_project_types": [], "notes": ""}
+  ]
+}
