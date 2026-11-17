@@ -240,8 +240,37 @@ class PageTests(ViewTestCase):
             f"adopt_{polishing}": "on", f"summary_{polishing}": "潤色", f"work_type_{polishing}": "text_polishing",
             f"mapping_{polishing}": "matched", f"reason_{polishing}": "x", f"extent_{polishing}": "full",
             f"scope_{polishing}": "第 2 節"})
-        self.assertContains(response, "matched activities must cite at least one rule id")
+        self.assertContains(response, "第 1 项工作：匹配状态为「已匹配条款」时，请至少选择一个条款")
+        self.assertNotContains(response, "matched activities")
         self.assertEqual(self.client.get(f"/ui/drafts/{uuid.uuid4()}/").status_code, 404)
+
+    def test_confirm_without_rules_reports_chinese_errors(self):
+        draft = self.submit_draft()
+        polishing = draft["activities"][1]["id"]
+        # Page: the form posts no rules for a matched activity.
+        page = self.client.post(f"/ui/drafts/{draft['operation_id']}/", {
+            f"adopt_{polishing}": "on", f"summary_{polishing}": "潤色", f"work_type_{polishing}": "text_polishing",
+            f"mapping_{polishing}": "matched", f"reason_{polishing}": "已有初稿", f"extent_{polishing}": "full",
+            f"scope_{polishing}": "第 2 節"})
+        self.assertContains(page, "匹配状态与条款不一致")
+        self.assertContains(page, "请至少选择一个条款")
+        # API: same confirmation with an empty rule list.
+        response = self.send("post", "/records/confirm", {
+            "operation_id": draft["operation_id"], "project_id": str(self.project.id),
+            "activities": [{"activity_id": polishing, "mapping_status": "matched", "matched_rule_ids": []}]})
+        self.assertEqual(response.status_code, 400)
+        body = response.json()
+        self.assertEqual(set(body), {"error", "message", "errors"})
+        self.assertEqual(body["errors"], [{"loc": ["activities", 0],
+                                           "msg": "匹配状态为「已匹配条款」时，请至少选择一个条款"}])
+        # API: pydantic errors use Chinese templates and keep loc.
+        response = self.send("post", "/records/confirm", {
+            "operation_id": "not-a-uuid", "activities": [{"activity_id": polishing, "work_type": "essay"}]})
+        errors = {tuple(e["loc"]): e["msg"] for e in response.json()["errors"]}
+        self.assertEqual(errors[("operation_id",)], "编号格式无效")
+        self.assertEqual(errors[("project_id",)], "此项为必填")
+        self.assertIn("取值无效，应为以下之一：literature_review、", errors[("activities", 0, "work_type")])
+        self.assertEqual(UsageRecord.objects.count(), 0)
 
     def test_analyze_page(self):
         self.assertContains(self.client.get(f"/ui/projects/{self.project.id}/analyze/"), "开始分析")
@@ -269,7 +298,9 @@ class PageTests(ViewTestCase):
         self.assertEqual(record.source, "manual")
         self.assertEqual(record.occurred_at.isoformat(), "2026-10-01T00:00:00+00:00")
         form["adopted_scope"] = ""
-        self.assertContains(self.client.post(f"/ui/projects/{self.project.id}/manual/", form), "adopted_scope")
+        page = self.client.post(f"/ui/projects/{self.project.id}/manual/", form)
+        self.assertContains(page, "实际采用范围：不能为空")
+        self.assertNotContains(page, "Value error")
 
     def test_record_page_review_edit_and_delete(self):
         _, data = self.confirm_polishing()

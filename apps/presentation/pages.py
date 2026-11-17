@@ -26,6 +26,7 @@ from apps.contracts import (
     ReviewItemCreate,
     ReviewItemPatch,
 )
+from apps.error_messages import format_loc, translate_errors
 from apps.extraction import llm
 from apps.extraction import service as extraction
 from apps.storage import repository as repo
@@ -57,11 +58,13 @@ REVIEW_FILTER_CHOICES = [("unchecked", "待核查（未完成）"), *REVIEW_STAT
 
 def describe_errors(exc: Exception) -> list[str]:
     if isinstance(exc, ValidationError):
-        return [f"{'.'.join(str(p) for p in e['loc']) or '表单'}：{e['msg']}" for e in exc.errors()]
+        return [f"{format_loc(e['loc']) or '表单'}：{e['msg']}" for e in translate_errors(exc.errors())]
     if isinstance(exc, ServiceError):
-        details = [f"{'.'.join(str(p) for p in e['loc'])}：{e['msg']}" for e in exc.errors]
+        details = [f"{format_loc(e['loc']) or '表单'}：{e['msg']}" for e in exc.errors]
         return [exc.message, *details]
-    return [str(exc)]
+    if isinstance(exc, (llm.LLMNotConfigured, llm.LLMCallFailed)):
+        return [str(exc)]
+    return ["提交的内容格式无效，请刷新页面后重试。"]
 
 
 def base_context(request, **extra) -> dict:

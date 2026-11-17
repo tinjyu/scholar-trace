@@ -442,7 +442,7 @@ def list_records(project_id, **filters):
     require_project(project_id)
     status = filters.get("review_status")
     if status and status not in (*REVIEW_STATUSES, "unchecked"):
-        raise ValidationFailed("未知的核查状态", [field_error("review_status", status)])
+        raise ValidationFailed("未知的核查状态", [field_error("review_status", f"不支持的取值：{status}")])
     return list(repo.query_records(project_id, **filters))
 
 
@@ -540,7 +540,7 @@ def export_project(project_id, fmt: str = "markdown") -> str:
             "records": [serialize_record(record) for record in records],
         }, ensure_ascii=False, indent=2)
     if fmt != "markdown":
-        raise ValidationFailed("不支持的导出格式", [field_error("format", fmt)])
+        raise ValidationFailed("不支持的导出格式", [field_error("format", f"不支持的取值：{fmt}")])
     return _render_markdown(project, records, exported_at)
 
 

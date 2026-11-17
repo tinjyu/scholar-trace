@@ -86,7 +86,7 @@ def _strip(value: str) -> str:
 def _nonblank(value: str) -> str:
     value = value.strip()
     if not value:
-        raise ValueError("must not be blank")
+        raise ValueError("不能为空")
     return value
 
 
@@ -95,7 +95,7 @@ def _dedupe_rule_ids(values: list[str]) -> list[str]:
     for value in values:
         value = value.strip()
         if not value:
-            raise ValueError("rule ids must not be blank")
+            raise ValueError("条款 ID 不能为空")
         if value not in seen:
             seen.append(value)
     return seen
@@ -114,11 +114,11 @@ def check_mapping(status: str, rule_ids: list[str], reason: str) -> None:
     """Cross-field rules shared by analysis, confirmation and edits."""
     if status == "matched":
         if not rule_ids:
-            raise ValueError("matched activities must cite at least one rule id")
+            raise ValueError("匹配状态为「已匹配条款」时，请至少选择一个条款")
         if not reason.strip():
-            raise ValueError("matched activities must explain the reason")
+            raise ValueError("匹配状态为「已匹配条款」时，请填写归类理由")
     elif status == "unmatched" and rule_ids:
-        raise ValueError("unmatched activities must not cite rule ids")
+        raise ValueError("匹配状态为「未匹配条款」时，不能选择条款")
 
 
 # --- Agent output -----------------------------------------------------------
@@ -248,7 +248,7 @@ class ConfirmedActivity(Contract):
     @model_validator(mode="after")
     def _partial_scope(self):
         if self.adoption_extent == "partial" and not self.adopted_scope:
-            raise ValueError("partial adoption requires adopted_scope")
+            raise ValueError("部分采用时，请填写实际采用范围")
         return self
 
 
@@ -263,7 +263,7 @@ class Confirmation(Contract):
     def _unique(self):
         ids = [item.activity_id for item in self.activities]
         if len(ids) != len(set(ids)):
-            raise ValueError("each activity may be confirmed only once")
+            raise ValueError("同一项工作只能确认一次")
         return self
 
 
@@ -343,9 +343,9 @@ class ReviewItemPatch(Contract):
     @model_validator(mode="after")
     def _one_kind(self):
         if self.text is not None and self.checked is not None:
-            raise ValueError("submit text edits and check toggles separately")
+            raise ValueError("修改内容和勾选状态请分开提交")
         if self.text is None and self.note is None and self.checked is None:
-            raise ValueError("nothing to update")
+            raise ValueError("没有需要更新的内容")
         return self
 
 

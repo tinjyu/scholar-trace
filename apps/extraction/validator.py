@@ -9,6 +9,7 @@ from typing import Any, Optional, Union
 from pydantic import ValidationError
 
 from apps.contracts import AnalysisResult
+from apps.error_messages import error_message
 
 from .rules import RuleCatalog
 
@@ -71,7 +72,7 @@ def _coerce_questions(data: Any) -> Any:
 def _pydantic_errors(exc: ValidationError) -> list[dict]:
     errors = []
     for error in exc.errors():
-        msg = error["msg"]
+        msg = error_message(error)
         if error["type"] == "literal_error":
             msg = f"{msg}（收到 {error.get('input')!r}）"
         errors.append({"loc": list(error["loc"]), "msg": msg})

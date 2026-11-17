@@ -24,6 +24,7 @@ from apps.contracts import (
     ReviewItemCreate,
     ReviewItemPatch,
 )
+from apps.error_messages import translate_errors
 from apps.extraction import llm
 from apps.extraction import service as extraction
 from apps.extraction.prompt import host_agent_instructions
@@ -47,7 +48,7 @@ def ok(data, status=200) -> JsonResponse:
 
 
 def pydantic_errors(exc: ValidationError) -> list[dict]:
-    return [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]
+    return translate_errors(exc.errors())
 
 
 def api(*methods):
@@ -58,7 +59,7 @@ def api(*methods):
         @functools.wraps(view)
         def wrapper(request, *args, **kwargs):
             if request.method not in methods:
-                return error_response(405, "method_not_allowed", f"不支援 {request.method}",
+                return error_response(405, "method_not_allowed", f"不支持 {request.method}",
                                       allowed=list(methods))
             body = None
             if request.method in ("POST", "PATCH", "PUT") or (request.method == "DELETE" and request.body):
