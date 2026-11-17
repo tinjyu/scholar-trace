@@ -18,7 +18,7 @@
   <div class="titles">
     <span class="eyebrow"><svg class="icon"><use href="#i-file-plus"/></svg> {{ project.name }}</span>
     <h1>手动补记</h1>
-    <p class="page-desc">补记已经实际采用、但没有经过 Agent 接入的 AI 工作，例如在网页版对话里完成的润色或翻译。发生时间可以填当时使用 AI 的时间。</p>
+    <p class="page-desc">记下没有经过本系统分析、但你实际用上了的 AI 工作，例如在网页版对话里做的润色或翻译。</p>
   </div>
 </div>
 
@@ -29,12 +29,12 @@
     <input type="hidden" name="operation_id" value="{{ values.operation_id }}">
 
     <section class="card">
-      <div class="card-header"><span class="step-num">1</span><h3>AI 做了什么</h3></div>
+      <div class="card-header"><span class="step-num">1</span><h3>基本情况</h3></div>
       <div class="card-body stack-lg">
-        <label class="field"><span class="label">工作内容</span>
+        <label class="field"><span class="label">AI 做了什么</span>
           <input class="input" name="work_summary" required value="{{ values.work_summary|default:'' }}" placeholder="例如：把中文摘要翻译成英文"></label>
         <div class="grid-3">
-        <label class="field"><span class="label">发生时间</span>
+        <label class="field"><span class="label">什么时候用的</span>
           <input class="input" type="datetime-local" name="occurred_at" value="{{ values.occurred_at }}"></label>
         <label class="field"><span class="label">工具 <span class="opt">· 可选</span></span>
           <input class="input" name="agent_name" value="{{ values.agent_name|default:'' }}" placeholder="例如：ChatGPT 网页版"></label>
@@ -51,7 +51,7 @@
           <label class="field"><span class="label">工作类别</span>
             <select class="select" name="work_type">{% for value, label in work_type_choices %}
               <option value="{{ value }}" {% if values.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-          <label class="field"><span class="label">匹配状态</span>
+          <label class="field"><span class="label">条款匹配</span>
             <select class="select" name="mapping_status" data-mapping>{% for value, label in mapping_choices %}
               <option value="{{ value }}" {% if values.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
         </div>
@@ -60,7 +60,7 @@
           {% if rule_options %}
           <div class="rule-tools">
             <div class="input-icon"><svg class="icon"><use href="#i-search"/></svg>
-              <input class="input input-sm" type="search" placeholder="按名称、编号或使用程度筛选" aria-label="筛选条款" data-rule-filter></div>
+              <input class="input input-sm" type="search" placeholder="按名称、章节或使用程度筛选" aria-label="筛选条款" data-rule-filter></div>
             <span class="subtle">共 {{ rule_options|length }} 条</span>
           </div>
           <div class="rule-list rule-scroll">
@@ -86,16 +86,16 @@
             <input class="input" name="adopted_scope" required value="{{ values.adopted_scope|default:'' }}" placeholder="例如：英文摘要全文">
             <span class="help">部分采用时请写实际采用的部分。</span></label>
         </div>
-        <label class="field"><span class="label">核查项 <span class="opt">· 每行一项，保存后全部为未检查</span></span>
-          <textarea class="textarea" name="review_text" rows="3" placeholder="例如：核对专业术语的译法">{{ values.review_text|default:'' }}</textarea></label>
+        <label class="field"><span class="label">核查项 <span class="opt">· 每行一项，保存后逐项勾选</span></span>
+          <textarea class="textarea" name="review_text" rows="3" placeholder="例如：检查专业术语的译法">{{ values.review_text|default:'' }}</textarea></label>
         <label class="field"><span class="label">备注 <span class="opt">· 可选</span></span>
           <input class="input" name="note" value="{{ values.note|default:'' }}" placeholder="补充说明"></label>
       </div>
     </section>
 
     <div class="submit-bar">
-      <span class="id-note"><svg class="icon"><use href="#i-shield"/></svg><span>记录编号 <code>{{ values.record_id|slice:":8" }}</code> 已预先生成，重复提交不会重复建立记录。</span></span>
-      <button class="btn btn-primary" type="submit" data-busy="正在保存…"><svg class="icon"><use href="#i-check"/></svg><span data-label>确认补记</span></button>
+      <span class="id-note"><svg class="icon"><use href="#i-shield"/></svg><span>保存后会打开这条记录，接着逐项核查。重复点击不会重复保存。</span></span>
+      <button class="btn btn-primary" type="submit" data-busy="正在保存…"><svg class="icon"><use href="#i-check"/></svg><span data-label>保存补记</span></button>
     </div>
   </form>
 
@@ -103,11 +103,11 @@
     <section class="card">
       <div class="card-header"><h3>什么时候用手动补记</h3></div>
       <div class="card-body stack">
-        <p class="muted">没有接入 ScholarTrace 的 AI 工具（网页版对话、写作插件等）产生、且你实际采用了的内容。</p>
-        <p class="muted">如果能拿到原始请求，优先用 <a href="{% url 'ui-analyze' project.id %}">分析 AI 请求</a>，由 AI 先拆分并对照条款。</p>
+        <p class="muted">在网页版对话、写作插件等工具里用 AI 做的、你实际用上了的内容。</p>
+        <p class="muted">还能找到原话的，优先用<a href="{% url 'ui-analyze' project.id %}">分析 AI 请求</a>，系统会帮你拆分并对照条款。</p>
       </div>
     </section>
-    <div class="alert"><svg class="icon"><use href="#i-info"/></svg><div>补记的记录会标为“手动补记”，与 Agent 提交的记录一样需要逐项核查。</div></div>
+    <div class="alert"><svg class="icon"><use href="#i-info"/></svg><div>补记的记录会标为“手动补记”，同样需要逐项核查。</div></div>
   </aside>
 </div>
 {% endblock %}

@@ -18,15 +18,18 @@
   .more-rules > .rule-list { margin-top: var(--sp-2); max-height: 420px; overflow-y: auto; padding-right: 2px; }
   .rule-filter { margin-top: var(--sp-2); max-width: 360px; }
   [data-rules-selected]:empty { display: none; }
+  .classify > summary { padding: var(--sp-1) 0; font-weight: var(--fw-medium); cursor: pointer; }
+  .summary-rule { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--sp-3); font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--text-secondary); }
+  .classify-body { margin-top: var(--sp-4); }
   .request-empty { font-size: var(--fs-sm); color: var(--text-tertiary); }
 </style>
 {% endblock %}
 {% block content %}
 <div class="page-header">
   <div class="titles">
-    <span class="eyebrow"><svg class="icon"><use href="#i-sparkles"/></svg> 分析结果 · {% if draft.status == "confirmed" %}已确认{% else %}待确认{% endif %}</span>
+    <span class="eyebrow"><svg class="icon"><use href="#i-sparkles"/></svg> 分析结果 · {% if draft.status == "confirmed" %}已确认{% else %}等你确认{% endif %}</span>
     <h1>确认本次分析</h1>
-    <p class="page-desc">{% if saved %}这次分析已经入库，可以到记录详情里逐项核查。下面保留了原始候选，重复提交相同内容不会重复建立记录。{% else %}AI 从这次请求中拆出 {{ forms|length }} 项工作。请勾选你实际采用的部分，并核对类别与条款；只有采用的工作会成为正式记录。{% endif %}</p>
+    <p class="page-desc">{% if saved %}这次分析已经保存为使用记录，下一步到记录里逐项核查。{% else %}这次请求里 AI 做了 {{ forms|length }} 件事。关掉你没用上的，看一下类别和条款，再点底部的「保存为使用记录」。{% endif %}</p>
   </div>
   <ol class="stepper" aria-label="流程">
     <li class="step done"><span class="step-num"><svg class="icon"><use href="#i-check"/></svg></span>分析</li>
@@ -40,14 +43,14 @@
   <form class="stack" method="post" id="confirm-form" novalidate
         data-msg-partial="部分采用时请填写实际采用的部分，不能留空或照抄建议范围。"
         data-msg-summary="请填写工作内容。"
-        data-msg-none="没有勾选任何工作，提交后不会建立记录。确定继续吗？"
+        data-msg-none="一项都没有采用，不会保存任何记录。确定继续吗？"
         data-msg-check="请先修正标出的字段。"
-        data-tail-some="确认后建立 {n} 条记录" data-tail-none="未采用任何工作，不会建立记录">{% csrf_token %}
+        data-tail-some="将保存 {n} 条使用记录" data-tail-none="一项都没有采用，不会保存记录">{% csrf_token %}
     {% if saved %}
     <div class="alert alert-success" role="status"><svg class="icon"><use href="#i-check-circle"/></svg>
       <div><div class="alert-title">此分析已保存 {{ saved|length }} 条记录</div>
         <ul class="saved-list">{% for r in saved %}<li><a href="{% url 'ui-record' r.id %}">{{ r.work_summary }}</a></li>{% endfor %}</ul>
-        <div class="subtle">重复提交相同内容不会重复建立记录。</div></div>
+        <div class="subtle">点开记录逐项核查。再次提交不会重复保存。</div></div>
     </div>
     {% endif %}
 
@@ -57,7 +60,7 @@
         <label class="switch adopt"><input type="checkbox" name="adopt_{{ f.key }}" {% if f.adopt %}checked{% endif %}> 采用</label>
         <span class="activity-index">#{{ forloop.counter }}</span>
         <h3 id="title-{{ f.key }}" data-title>{{ f.work_summary|default:f.activity.work_summary }}</h3>
-        <span class="skipped-note">· 不采用，不会入库</span>
+        <span class="skipped-note">· 没用上，不保存</span>
         <div class="aside badges">
           <span class="badge badge-brand" data-type-badge>{% for value, label in work_type_choices %}{% if f.work_type == value %}{{ label }}{% endif %}{% endfor %}</span>
           <span class="badge status-{{ f.mapping_status }}" data-mapping-badge><span class="dot"></span><span>{% for value, label in mapping_choices %}{% if f.mapping_status == value %}{{ label }}{% endif %}{% endfor %}</span></span>
@@ -69,35 +72,8 @@
           <div><div class="alert-title">需要补充背景</div>
             <ul>{% for q in f.activity.questions %}<li>{{ q }}</li>{% endfor %}</ul></div></div>
         {% endif %}
-        <div class="form-grid">
-          <label class="field field-wide"><span class="label">工作内容</span>
+        <label class="field"><span class="label">AI 做了什么</span>
             <input class="input" name="summary_{{ f.key }}" value="{{ f.work_summary }}" required data-summary></label>
-          <label class="field"><span class="label">工作类别</span>
-            <select class="select" name="work_type_{{ f.key }}" data-type>{% for value, label in work_type_choices %}
-              <option value="{{ value }}" {% if f.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-          <label class="field"><span class="label">匹配状态</span>
-            <select class="select" name="mapping_{{ f.key }}" data-mapping>{% for value, label in mapping_choices %}
-              <option value="{{ value }}" {% if f.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-        </div>
-
-        <fieldset>
-          <legend>匹配条款 <span class="subtle">· 已选 <span data-rule-count>{{ f.rule_ids|length }}</span> 条</span></legend>
-          {% if rule_options %}{% with rule_field="rules_"|add:f.key %}
-          <div class="rule-list" data-rules-selected>{% for ref in rule_options %}{% if ref.rule_id in f.rule_ids %}{% include "presentation/_rule_option.html" with name=rule_field checked=True %}{% endif %}{% endfor %}</div>
-          <details class="more-rules">
-            <summary>其余条款 <span class="subtle" data-more-count></span></summary>
-            <div class="input-icon rule-filter"><svg class="icon"><use href="#i-search"/></svg>
-              <input class="input input-sm" type="search" placeholder="按名称、编号或使用程度筛选" aria-label="筛选条款" data-rule-filter></div>
-            <div class="rule-list">
-              {% for ref in rule_options %}{% if ref.rule_id not in f.rule_ids %}{% include "presentation/_rule_option.html" with name=rule_field checked=False %}{% endif %}{% endfor %}
-            </div>
-          </details>{% endwith %}
-          {% else %}<p class="muted">规则库没有适用于此项目类别的条款。</p>{% endif %}
-        </fieldset>
-
-        <label class="field"><span class="label">归类理由</span>
-          <textarea class="textarea" name="reason_{{ f.key }}" rows="3">{{ f.reason }}</textarea></label>
-
         <div class="form-grid">
           <fieldset class="field extent"><legend>采用程度</legend>
             <div class="choice">{% for value, label in extent_choices %}
@@ -109,17 +85,49 @@
             <span class="help scope-error" data-scope-error hidden></span></label>
         </div>
 
-        <label class="field"><span class="label">核查项 <span class="opt">· 每行一项，入库后全部为未检查</span></span>
-          <textarea class="textarea" name="review_{{ f.key }}" rows="3">{{ f.review_text }}</textarea></label>
-        <label class="field"><span class="label">备注 <span class="opt">· 可选</span></span>
-          <input class="input" name="note_{{ f.key }}" value="{{ f.note }}" placeholder="更正理由或补充说明"></label>
+        <details class="classify"{% if errors or f.mapping_status != "matched" or f.activity.questions %} open{% endif %}>
+          <summary>类别、条款和核查项 <span class="subtle">· AI 已填好，可修改</span>
+            {% for ref in rule_options %}{% if ref.rule_id in f.rule_ids %}<span class="summary-rule">{{ ref.title }}{% if ref.usage_level %} <span class="badge badge-square{% if "禁止" in ref.usage_level %} badge-danger{% elif "谨慎" in ref.usage_level or "限制" in ref.usage_level %} badge-warning{% elif "鼓励" in ref.usage_level or "充分" in ref.usage_level %} badge-success{% endif %}">{{ ref.usage_level }}</span>{% endif %}</span>{% endif %}{% endfor %}</summary>
+          <div class="stack-lg classify-body">
+          <div class="form-grid">
+            <label class="field"><span class="label">工作类别</span>
+              <select class="select" name="work_type_{{ f.key }}" data-type>{% for value, label in work_type_choices %}
+                <option value="{{ value }}" {% if f.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <label class="field"><span class="label">条款匹配</span>
+              <select class="select" name="mapping_{{ f.key }}" data-mapping>{% for value, label in mapping_choices %}
+                <option value="{{ value }}" {% if f.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+          </div>
+
+          <fieldset>
+            <legend>匹配条款 <span class="subtle">· 已选 <span data-rule-count>{{ f.rule_ids|length }}</span> 条</span></legend>
+            {% if rule_options %}{% with rule_field="rules_"|add:f.key %}
+            <div class="rule-list" data-rules-selected>{% for ref in rule_options %}{% if ref.rule_id in f.rule_ids %}{% include "presentation/_rule_option.html" with name=rule_field checked=True %}{% endif %}{% endfor %}</div>
+            <details class="more-rules">
+              <summary>其余条款 <span class="subtle" data-more-count></span></summary>
+              <div class="input-icon rule-filter"><svg class="icon"><use href="#i-search"/></svg>
+                <input class="input input-sm" type="search" placeholder="按名称、章节或使用程度筛选" aria-label="筛选条款" data-rule-filter></div>
+              <div class="rule-list">
+                {% for ref in rule_options %}{% if ref.rule_id not in f.rule_ids %}{% include "presentation/_rule_option.html" with name=rule_field checked=False %}{% endif %}{% endfor %}
+              </div>
+            </details>{% endwith %}
+            {% else %}<p class="muted">规则库没有适用于此项目类别的条款。</p>{% endif %}
+          </fieldset>
+
+          <label class="field"><span class="label">归类理由</span>
+            <textarea class="textarea" name="reason_{{ f.key }}" rows="3">{{ f.reason }}</textarea></label>
+          <label class="field"><span class="label">核查项 <span class="opt">· 每行一项，保存后逐项勾选</span></span>
+            <textarea class="textarea" name="review_{{ f.key }}" rows="3">{{ f.review_text }}</textarea></label>
+          <label class="field"><span class="label">备注 <span class="opt">· 可选</span></span>
+            <input class="input" name="note_{{ f.key }}" value="{{ f.note }}" placeholder="更正理由或补充说明"></label>
+          </div>
+        </details>
       </div>
     </section>
     {% endfor %}
 
     <div class="submit-bar">
-      <span class="summary" data-summary-text data-total="{{ forms|length }}">已选择 <strong data-adopted-count>{{ forms|length }}</strong> / {{ forms|length }} 项 · <span data-summary-tail>确认后建立对应的使用记录</span></span>
-      <button class="btn btn-primary" type="submit" data-busy="正在入库…"><svg class="icon"><use href="#i-check"/></svg><span data-label>确认入库</span></button>
+      <span class="summary" data-summary-text data-total="{{ forms|length }}">采用 <strong data-adopted-count>{{ forms|length }}</strong> / {{ forms|length }} 项 · <span data-summary-tail>保存后生成使用记录</span></span>
+      <button class="btn btn-primary" type="submit" data-busy="正在保存…"><svg class="icon"><use href="#i-check"/></svg><span data-label>保存为使用记录</span></button>
     </div>
   </form>
 
@@ -128,18 +136,17 @@
       <div class="card-header"><h3>本次请求</h3></div>
       <div class="card-body stack">
         {% if draft.request_text %}<p class="quote">{{ draft.request_text }}</p>
-        {% else %}<p class="request-empty">这次分析由{% if draft.agent_name %} {{ draft.agent_name }} {% else %}宿主 Agent {% endif %}直接提交，没有附带原始请求。</p>{% endif %}
+        {% else %}<p class="request-empty">这次分析由{% if tool %} {{ tool }} {% else %} AI 工具{% endif %}直接提交，没有附带原始请求。</p>{% endif %}
         <dl class="kv">
-          {% if draft.agent_name %}<dt>来源</dt><dd>{{ draft.agent_name }}</dd>{% endif %}
-          {% if draft.model_name %}<dt>模型</dt><dd class="mono">{{ draft.model_name }}</dd>{% endif %}
-          <dt>规则版本</dt><dd class="mono">{{ draft.rule_version }}</dd>
           <dt>分析时间</dt><dd>{{ draft.created_at|date:"Y-m-d H:i" }}</dd>
-          <dt>候选工作</dt><dd>{{ forms|length }} 项</dd>
+          <dt>拆出工作</dt><dd>{{ forms|length }} 项</dd>
+          {% if tool %}<dt>分析工具</dt><dd>{{ tool }}{% if draft.model_name %}<br><span class="mono subtle">{{ draft.model_name }}</span>{% endif %}</dd>{% endif %}
+          <dt>指南版本</dt><dd>{{ draft.rule_version }}</dd>
         </dl>
       </div>
     </section>
-    <div class="alert"><svg class="icon"><use href="#i-info"/></svg><div>确认采用不等于已完成核查。入库后请在记录详情里逐项勾选核查项。</div></div>
-    <div class="alert alert-warning"><svg class="icon"><use href="#i-clock"/></svg><div>候选工作只保存在本次服务的内存中，重启服务后需要重新分析。</div></div>
+    <div class="alert"><svg class="icon"><use href="#i-info"/></svg><div>保存后还需要逐项核查：到每条记录里，自己检查过一项就勾一项。</div></div>
+    {% if not saved %}<div class="alert alert-warning"><svg class="icon"><use href="#i-clock"/></svg><div>请尽快确认。未确认的分析不会长期保存，本机服务重启后需要重新分析。</div></div>{% endif %}
   </aside>
 </div>
 {% endblock %}

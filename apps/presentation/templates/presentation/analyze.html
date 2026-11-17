@@ -27,7 +27,7 @@
   <div class="titles">
     <span class="eyebrow"><svg class="icon"><use href="#i-sparkles"/></svg> {{ project.name }}</span>
     <h1>分析一次 AI 请求</h1>
-    <p class="page-desc">由本机设置的 LLM 模拟宿主 Agent，把这次请求拆成若干项工作并对照指南条款归类。结果只是候选，下一步由你确认实际采用的部分。</p>
+    <p class="page-desc">粘贴你发给 AI 的话，系统会拆出 AI 做的每件事，并对照清华 AI 使用指南归类。分析结果只是建议，下一步由你确认实际用了哪些。</p>
   </div>
   <ol class="stepper" aria-label="流程">
     <li class="step current"><span class="step-num">1</span>分析</li>
@@ -45,10 +45,10 @@
         <span class="help">尽量照原样粘贴你发给 AI 的话。</span></label>
       <label class="field"><span class="label">工作背景 <span class="opt">· 可选，但会显著影响归类</span></span>
         <textarea class="textarea" name="context" rows="4" placeholder="例如：第 2 节初稿由我本人完成；文献共 5 篇，其中 2 篇只看过摘要">{{ form.context|default:'' }}</textarea>
-        <span class="help">说明哪些内容是你自己完成的、AI 拿到了什么材料，能减少“需要背景”的项目。</span></label>
+        <span class="help">写清哪些是你自己完成的、给了 AI 什么材料，归类会更准。</span></label>
     </div>
     <div class="card-footer">
-      <span class="subtle"><svg class="icon"><use href="#i-clock"/></svg>调用 LLM 通常需要 10–60 秒</span>
+      <span class="subtle"><svg class="icon"><use href="#i-clock"/></svg>通常需要 10–60 秒</span>
       <button class="btn btn-primary" type="submit" data-busy="分析中…"><svg class="icon"><use href="#i-sparkles"/></svg><span data-label>开始分析</span></button>
     </div>
 
@@ -79,13 +79,18 @@
         <ul class="tips">
           <li>一次请求里有几件事，就会拆成几项工作，分别确认。</li>
           <li>写清楚哪些是你本人的成果，例如“初稿由我完成”。</li>
-          {% if project.requirements %}<li>本项目的课程要求会一并交给 AI 参考：<span class="muted">{{ project.requirements|truncatechars:60 }}</span></li>{% endif %}
+          {% if project.requirements %}<li>本项目的课程要求会一并参考：<span class="muted">{{ project.requirements|truncatechars:60 }}</span></li>{% endif %}
         </ul>
       </div>
     </section>
-    <div class="alert"><svg class="icon"><use href="#i-info"/></svg>
-      <div><div class="alert-title">也可以由宿主 Agent 直接提交</div>
-        <code class="cli">python -m apps.extraction.adapter submit</code></div></div>
+    <section class="card">
+      <div class="card-header"><h3>没有原始请求？</h3></div>
+      <div class="card-body stack">
+        <p class="muted">在网页版对话或写作插件里用过 AI、找不到原话的，可以直接<a href="{% url 'ui-manual' project.id %}">手动补记</a>。</p>
+        <details><summary class="subtle">开发者：由 Agent 直接提交</summary>
+          <code class="cli">python -m apps.extraction.adapter submit</code></details>
+      </div>
+    </section>
   </aside>
 </div>
 {% endblock %}

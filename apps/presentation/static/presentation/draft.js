@@ -119,6 +119,12 @@
     fit(area);
     area.addEventListener("input", function () { fit(area); });
   });
+  // Textareas inside a closed <details> have no height yet; size them when it opens.
+  form.querySelectorAll("details.classify").forEach(function (details) {
+    details.addEventListener("toggle", function () {
+      if (details.open) details.querySelectorAll("textarea").forEach(fit);
+    });
+  });
 
   var submitting = false;
   form.addEventListener("submit", function (event) {

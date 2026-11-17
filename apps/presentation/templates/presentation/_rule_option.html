@@ -1,6 +1,6 @@
 {# One selectable rule. Context: ref, name (checkbox name), checked. #}
 <label class="rule-option"><input type="checkbox" name="{{ name }}" value="{{ ref.rule_id }}"{% if checked %} checked{% endif %}>
   <span class="rule-head">{{ ref.title }}{% if ref.usage_level %} <span class="badge badge-square tag-level{% if "禁止" in ref.usage_level %} badge-danger{% elif "谨慎" in ref.usage_level or "限制" in ref.usage_level %} badge-warning{% elif "鼓励" in ref.usage_level or "充分" in ref.usage_level %} badge-success{% endif %}">{{ ref.usage_level }}</span>{% endif %}</span>
-  <span class="rule-meta">{{ ref.source_ref }} · {{ ref.rule_id }}</span>
+  <span class="rule-meta" data-rule-id="{{ ref.rule_id }}">{{ ref.source_ref }}</span>
   <details><summary>条款原文</summary><div class="rule-text">{{ ref.text|linebreaksbr }}</div></details>
 </label>
