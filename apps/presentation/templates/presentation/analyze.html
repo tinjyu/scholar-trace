@@ -1,11 +1,124 @@
 {% extends "presentation/base.html" %}
-{% block title %}分析 AI 請求{% endblock %}
+{% block title %}分析 AI 请求{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-projects' %}">项目</a><a class="hide-sm" href="{% url 'ui-project' project.id %}">{{ project.name }}</a><span aria-current="page">分析 AI 请求</span>{% endblock %}
+{% block extra_css %}
+<style>
+  .analyze-card { position: relative; overflow: hidden; }
+  .analyze-card .card-footer { justify-content: space-between; }
+  .analyze-card .card-footer .subtle { display: inline-flex; align-items: center; gap: 6px; }
+  .analyzing { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: var(--sp-4);
+    padding: var(--sp-6) var(--sp-7, 40px); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(2px); }
+  .analyzing-head { display: flex; align-items: center; gap: var(--sp-3); }
+  .analyzing-head .spinner { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--accent-soft-2); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
+  .analyzing-head h3 { font-size: var(--fs-md); }
+  .analyzing .elapsed { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .analyzing .sk-block { display: grid; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--divider); border-radius: var(--r-md); background: var(--surface); }
+  .analyzing .sk-line { margin: 0; }
+  .analyzing .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-sm); color: var(--text-tertiary); }
+  .analyzing .steps li { display: flex; align-items: center; gap: var(--sp-2); }
+  .analyzing .steps li.on { color: var(--text); }
+  .analyzing .steps li.on .dot { color: var(--accent); }
+  .tips { margin: 0; padding-left: 1.2em; display: grid; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-secondary); }
+  .cli { display: block; margin-top: 6px; padding: 6px 8px; font-size: var(--fs-xs); word-break: break-word; }
+</style>
+{% endblock %}
 {% block content %}
-<h1>分析一次 AI 請求</h1>
-<p class="muted">由本機設定的 LLM 模擬宿主 Agent 分析這次請求；結果只是候選，需在下一步確認實際採用的部分。宿主 Agent 也可透過 <code>python -m apps.extraction.adapter submit</code> 直接提交分析。</p>
-<form method="post" class="form card">{% csrf_token %}
-  <label>用戶給 AI 的請求 <textarea name="request" rows="4" required placeholder="例如：整理所提供文獻的對比，並潤色已完成的論文第 2 節">{{ form.request|default:'' }}</textarea></label>
-  <label>工作背景 <textarea name="context" rows="4" placeholder="例如：第 2 節初稿由我本人完成；文獻共 5 篇">{{ form.context|default:'' }}</textarea></label>
-  <button type="submit" data-busy="分析中…">開始分析</button>
-</form>
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-sparkles"/></svg> {{ project.name }}</span>
+    <h1>分析一次 AI 请求</h1>
+    <p class="page-desc">由本机设置的 LLM 模拟宿主 Agent，把这次请求拆成若干项工作并对照指南条款归类。结果只是候选，下一步由你确认实际采用的部分。</p>
+  </div>
+  <ol class="stepper" aria-label="流程">
+    <li class="step current"><span class="step-num">1</span>分析</li>
+    <li class="step"><span class="step-num">2</span>确认采用</li>
+    <li class="step"><span class="step-num">3</span>逐项核查</li>
+    <li class="step"><span class="step-num">4</span>导出说明</li>
+  </ol>
+</div>
+
+<div class="split">
+  <form method="post" class="card analyze-card" id="analyze-form" aria-busy="false">{% csrf_token %}
+    <div class="card-body stack-lg">
+      <label class="field"><span class="label">你给 AI 的请求</span>
+        <textarea class="textarea" name="request" rows="5" required autofocus placeholder="例如：整理所提供文献的对比，并润色已完成的论文第 2 节">{{ form.request|default:'' }}</textarea>
+        <span class="help">尽量照原样粘贴你发给 AI 的话。</span></label>
+      <label class="field"><span class="label">工作背景 <span class="opt">· 可选，但会显著影响归类</span></span>
+        <textarea class="textarea" name="context" rows="4" placeholder="例如：第 2 节初稿由我本人完成；文献共 5 篇，其中 2 篇只看过摘要">{{ form.context|default:'' }}</textarea>
+        <span class="help">说明哪些内容是你自己完成的、AI 拿到了什么材料，能减少“需要背景”的项目。</span></label>
+    </div>
+    <div class="card-footer">
+      <span class="subtle"><svg class="icon"><use href="#i-clock"/></svg>调用 LLM 通常需要 10–60 秒</span>
+      <button class="btn btn-primary" type="submit" data-busy="分析中…"><svg class="icon"><use href="#i-sparkles"/></svg><span data-label>开始分析</span></button>
+    </div>
+
+    <div class="analyzing" id="analyzing" hidden role="status" aria-live="polite">
+      <div class="analyzing-head">
+        <span class="spinner" aria-hidden="true"></span>
+        <h3>正在分析这次请求</h3>
+        <span class="elapsed" id="elapsed">0 秒</span>
+      </div>
+      <ol class="steps">
+        <li class="on" data-after="0"><span class="dot"></span>读取请求和工作背景</li>
+        <li data-after="3"><span class="dot"></span>拆分 AI 实际完成的工作</li>
+        <li data-after="10"><span class="dot"></span>对照指南条款归类，生成核查项</li>
+      </ol>
+      <div class="sk-block" aria-hidden="true">
+        <div class="skeleton sk-line" style="width: 42%"></div>
+        <div class="skeleton sk-line" style="width: 88%"></div>
+        <div class="skeleton sk-line" style="width: 64%"></div>
+      </div>
+      <p class="subtle">完成后会自动跳转到确认页面，请不要关闭或刷新。</p>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-header"><h3>怎样得到更准的结果</h3></div>
+      <div class="card-body">
+        <ul class="tips">
+          <li>一次请求里有几件事，就会拆成几项工作，分别确认。</li>
+          <li>写清楚哪些是你本人的成果，例如“初稿由我完成”。</li>
+          {% if project.requirements %}<li>本项目的课程要求会一并交给 AI 参考：<span class="muted">{{ project.requirements|truncatechars:60 }}</span></li>{% endif %}
+        </ul>
+      </div>
+    </section>
+    <div class="alert"><svg class="icon"><use href="#i-info"/></svg>
+      <div><div class="alert-title">也可以由宿主 Agent 直接提交</div>
+        <code class="cli">python -m apps.extraction.adapter submit</code></div></div>
+  </aside>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var form = document.getElementById("analyze-form");
+  var overlay = document.getElementById("analyzing");
+  if (!form || !overlay) return;
+  var started = false;
+  form.addEventListener("submit", function (event) {
+    if (started) { event.preventDefault(); return; }
+    var request = form.elements.request;
+    if (!request.value.trim()) return;  // let the browser show "required"
+    started = true;
+    // readOnly (not disabled) so the text is still posted.
+    request.readOnly = true;
+    form.elements.context.readOnly = true;
+    form.setAttribute("aria-busy", "true");
+    overlay.hidden = false;
+    var elapsed = document.getElementById("elapsed");
+    var steps = overlay.querySelectorAll(".steps li");
+    var t0 = Date.now();
+    setInterval(function () {
+      var s = Math.floor((Date.now() - t0) / 1000);
+      elapsed.textContent = s + " 秒";
+      steps.forEach(function (li) { li.classList.toggle("on", s >= Number(li.dataset.after)); });
+    }, 500);
+  });
+  // Coming back via the browser cache after a redirect must not leave the overlay on.
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) window.location.reload();
+  });
+})();
+</script>
 {% endblock %}
