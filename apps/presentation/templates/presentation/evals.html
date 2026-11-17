@@ -1,58 +1,131 @@
 {% extends "presentation/base.html" %}
-{% block title %}評測{% endblock %}
+{% load static eval_panel %}
+{% block title %}评测{% endblock %}
+{% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
+{% block breadcrumbs %}<span aria-current="page">评测</span>{% endblock %}
 {% block content %}
-<h1>評測</h1>
-<p class="actions"><a class="button secondary" href="{% url 'ui-eval-cases' %}">查看 10 個測例</a></p>
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-flask"/></svg> 评测面板</span>
+    <h1>抽取质量评测</h1>
+    <p class="page-desc">用 tests/cases/ 下标注好的测例反复运行「分析 → 确认 → 核查 → 导出」全流程，按活动拆分、条款匹配和流程断言判分。</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{% url 'ui-eval-cases' %}"><svg class="icon"><use href="#i-book"/></svg> 查看 {{ cases|length }} 个测例</a>
+    {% if job %}<a class="btn btn-secondary" href="{% url 'ui-eval-progress' %}"><svg class="icon"><use href="#i-clock"/></svg> 最近一次运行</a>{% endif %}
+    <a class="btn btn-primary" href="#new-run"><svg class="icon"><use href="#i-play"/></svg> 发起评测</a>
+  </div>
+</div>
+
 {% if job and job.running %}
-<div class="notice">評測執行中（{{ job.done }}/{{ job.total }}）。<a href="{% url 'ui-eval-progress' %}">查看進度 →</a></div>
+<div class="alert" role="status" style="margin-bottom: var(--sp-5)"><svg class="icon"><use href="#i-clock"/></svg>
+  <div style="flex:1"><div class="alert-title">评测执行中（{{ job.done }}/{{ job.total }}）</div>同一时间只能运行一个评测，完成后才能发起新的。</div>
+  <a class="btn btn-sm btn-secondary" href="{% url 'ui-eval-progress' %}">查看进度 <svg class="icon"><use href="#i-chevron-right"/></svg></a>
+</div>
 {% endif %}
-<section class="card">
-  <h2>發起評測</h2>
-  <form method="post" action="{% url 'ui-eval-progress' %}" class="form" id="eval-form">{% csrf_token %}
-    <fieldset class="case-pick"><legend>測例（<a href="#" data-pick="all">全選</a> · <a href="#" data-pick="none">全不選</a>）</legend>
-      {% for c in cases %}<label title="{{ c.title }}"><input type="checkbox" name="cases" value="{{ c.id }}" {% if c.id in form.cases %}checked{% endif %}> {{ c.id }} <span class="muted">{{ c.title }}</span></label>{% endfor %}
-    </fieldset>
-    <fieldset><legend>模式</legend>
-      <label><input type="radio" name="mode" value="real" {% if not form.mock %}checked{% endif %}> 真實模型</label>
-      <label><input type="radio" name="mode" value="mock" {% if form.mock %}checked{% endif %}> mock（tests/fixtures/rollout 固定輸出）</label>
-      {% if llm_problem %}<p class="notice">{{ llm_problem }}</p>{% endif %}
-    </fieldset>
-    <div class="grid">
-      <label>重複次數 <input type="number" name="repeat" min="1" max="{{ max_repeat }}" value="{{ form.repeat }}"></label>
-      <label>並發數 <input type="number" name="concurrency" min="1" max="{{ max_concurrency }}" value="{{ form.concurrency }}"></label>
+
+{% headline_report reports as latest %}
+{% if latest %}
+{% eval_dashboard latest.name as d %}
+<div class="section-title mt-0">
+  <h2>{% if latest.mock %}最近一次报告{% else %}最近一次真实模型报告{% endif %}</h2>
+  <div class="row subtle"><span class="mono">{{ latest.started_at }}</span><span>·</span>{% if latest.mock %}<span class="badge badge-outline">mock</span>{% else %}<span class="mono">{{ latest.model }}</span>{% endif %}<span>·</span><a href="{% url 'ui-eval-report' latest.name %}">打开报告 →</a></div>
+</div>
+<div class="stats">
+  {% for s in d.stats %}
+  <div class="stat"><div class="stat-label"><svg class="icon"><use href="#i-{{ s.icon }}"/></svg> {{ s.label }}</div>
+    {% if forloop.first %}<div class="stat-value">{{ s.ok }}<small>/ {{ s.total }}</small></div><div class="stat-foot">{% if s.pct is not None %}{{ s.pct }}% · {% endif %}{{ s.foot }}</div>
+    {% else %}<div class="stat-value">{% if s.pct is None %}–{% else %}{{ s.pct }}<small>%</small>{% endif %}</div><div class="stat-foot">{{ s.foot }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<section class="card section-anchor" id="new-run" style="margin-top: var(--sp-6)">
+  <div class="card-header"><svg class="icon"><use href="#i-play"/></svg><h2>发起评测</h2>
+    <span class="aside subtle">结果写入 reports/，评测库每次运行前清空</span></div>
+  <form method="post" action="{% url 'ui-eval-progress' %}" id="eval-form">{% csrf_token %}
+    <div class="card-body stack">
+      <fieldset>
+        <div class="fieldset-head"><legend>测例 <span class="subtle" id="eval-picked">已选 {{ form.cases|length }}/{{ cases|length }}</span></legend>
+          <span class="pick-tools">
+            <button type="button" class="btn btn-ghost btn-sm" data-pick="all">全选</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-pick="none">全不选</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-pick="invert">反选</button>
+          </span></div>
+        <div class="case-grid">
+          {% for c in cases %}<label class="case-opt" title="{{ c.description }}"><input type="checkbox" name="cases" value="{{ c.id }}" {% if c.id in form.cases %}checked{% endif %}><span class="cid">{{ c.id }}</span><span class="ctitle">{{ c.title }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="form-grid">
+        <div class="field">
+          <span class="label">模式</span>
+          <div class="choice" role="radiogroup" aria-label="模式">
+            <label><input type="radio" name="mode" value="real" {% if not form.mock %}checked{% endif %}>真实模型</label>
+            <label><input type="radio" name="mode" value="mock" {% if form.mock %}checked{% endif %}>mock 固定输出</label>
+          </div>
+          <span class="help">mock 读取 tests/fixtures/rollout，不调用模型，几秒跑完。</span>
+        </div>
+        <label class="field">
+          <span class="label">每个测例重复次数</span>
+          <input class="input num-input" type="number" name="repeat" min="1" max="{{ max_repeat }}" value="{{ form.repeat }}" required>
+          <span class="help">1–{{ max_repeat }}，用于观察模型输出的稳定性</span>
+        </label>
+        <label class="field">
+          <span class="label">并发数</span>
+          <input class="input num-input" type="number" name="concurrency" min="1" max="{{ max_concurrency }}" value="{{ form.concurrency }}" required>
+          <span class="help">1–{{ max_concurrency }}，同时调用模型的运行数</span>
+        </label>
+      </div>
+
+      {% if llm_problem %}
+      <div class="alert alert-warning" id="eval-real-warning"{% if form.mock %} hidden{% endif %}><svg class="icon"><use href="#i-alert"/></svg>
+        <div><div class="alert-title">缺少 LLM 配置，不能使用真实模型</div>{{ llm_problem }}</div></div>
+      {% endif %}
     </div>
-    <p class="muted">使用評測資料庫 scholar_trace_c（每次執行前清空），不會連到開發資料庫。同時只允許一個評測。</p>
-    <button type="submit" {% if job and job.running %}disabled{% endif %}>開始評測</button>
+    <div class="card-footer form-foot">
+      <span class="subtle"><svg class="icon"><use href="#i-info"/></svg> 使用评测数据库 <span class="mono">scholar_trace_c</span>，不会连到开发数据库。同一时间只允许一个评测。</span>
+      <span class="subtle tabular" id="eval-form-summary"></span>
+      <button type="submit" class="btn btn-primary"{% if job and job.running %} disabled data-locked="1" title="已有评测在执行"{% endif %}><svg class="icon"><use href="#i-play"/></svg> 开始评测</button>
+    </div>
   </form>
 </section>
-<script>
-document.querySelectorAll("[data-pick]").forEach(function (a) {
-  a.addEventListener("click", function (e) {
-    e.preventDefault();
-    document.querySelectorAll("#eval-form input[name=cases]").forEach(function (box) { box.checked = a.dataset.pick === "all"; });
-  });
-});
-</script>
 
-<h2>歷史報告</h2>
+<div class="section-title">
+  <h2>历史报告</h2>
+  <span class="legend"><span class="heat-sq lg-pass"></span> PASS <span class="heat-sq lg-fail"></span> FAIL <span>· 每列一个测例、每行一次重复，悬停查看失败原因</span></span>
+</div>
 {% if reports %}
+<div class="table-wrap">
 <table class="table">
-  <thead><tr><th>時間</th><th>模式</th><th>模型</th><th>重複</th><th>通過</th><th>通過矩陣（case × 次）</th></tr></thead>
+  <thead><tr><th>时间</th><th>模式 / 模型</th><th>重复 × 并发</th><th style="width:200px">通过</th><th>通过矩阵（测例 × 次）</th></tr></thead>
   <tbody>
   {% for r in reports %}
     {% if r.broken %}
-    <tr><td colspan="6">{{ r.name }} <span class="muted">（無法讀取）</span></td></tr>
+    <tr><td colspan="5"><span class="mono">{{ r.name }}</span> <span class="badge badge-danger">无法读取</span></td></tr>
     {% else %}
+    {% eval_dashboard r.name as d %}
     <tr>
-      <td><a href="{% url 'ui-eval-report' r.name %}">{{ r.started_at|default:r.name }}</a></td>
-      <td>{% if r.mock %}<span class="badge">mock</span>{% else %}<span class="badge">真實模型</span>{% endif %}</td>
-      <td>{{ r.model }}</td><td>{{ r.repeat }}</td>
-      <td><strong>{{ r.passed }}/{{ r.runs }}</strong></td>
-      <td>{% include "presentation/eval_matrix.html" with m=r.matrix name=r.name compact=True %}</td>
+      <td class="nowrap"><a class="primary tabular" href="{% url 'ui-eval-report' r.name %}">{{ r.started_at|default:r.name }}</a></td>
+      <td class="nowrap">{% if r.mock %}<span class="badge badge-outline">mock</span>{% else %}<span class="badge badge-brand">真实模型</span> <span class="mono subtle">{{ r.model }}</span>{% endif %}</td>
+      <td class="tabular">{{ r.repeat }} × {{ r.concurrency }}</td>
+      <td><div class="progress" data-status="{% if r.runs and r.passed == r.runs %}completed{% else %}in_progress{% endif %}"><span class="progress-track"><span class="progress-fill" style="width:{{ r.passed|percent:r.runs }}%"></span></span><span class="progress-text"><strong>{{ r.passed }}/{{ r.runs }}</strong></span></div></td>
+      <td>{% include "presentation/eval_matrix.html" with d=d name=r.name compact=True %}</td>
     </tr>
     {% endif %}
   {% endfor %}
   </tbody>
 </table>
-{% else %}<p class="muted">reports/ 下還沒有報告。</p>{% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="empty-icon"><svg class="icon icon-xl"><use href="#i-flask"/></svg></div><h3>还没有报告</h3><p>在上方发起一次评测，完成后报告会出现在这里。</p></div></div>
+{% endif %}
+
+<div id="eval-i18n" hidden>
+  <span data-k="picked">已选 {n}/{total}</span>
+  <span data-k="summary">共 {total} 次运行（{n} 个测例 × {r} 次）</span>
+  <span data-k="none_picked">请至少选择一个测例</span>
+</div>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}

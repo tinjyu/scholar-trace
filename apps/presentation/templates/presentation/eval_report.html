@@ -1,35 +1,93 @@
 {% extends "presentation/base.html" %}
-{% block title %}評測報告 {{ meta.started_at }}{% endblock %}
+{% load static eval_panel %}
+{% block title %}评测报告 {{ meta.started_at }}{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-evals' %}">评测</a><span aria-current="page">报告 {{ meta.started_at|default:name }}</span>{% endblock %}
 {% block content %}
-<p><a href="{% url 'ui-evals' %}">← 評測</a></p>
-<h1>評測報告 {{ meta.started_at }}</h1>
-<dl class="meta">
-  <dt>模式</dt><dd>{% if meta.mock %}mock（固定輸出）{% else %}真實模型{% endif %}</dd>
-  <dt>模型</dt><dd>{{ meta.model|default:"-" }}</dd>
-  <dt>資料庫</dt><dd>{{ meta.db }}</dd>
-  <dt>重複 / 並發</dt><dd>{{ meta.repeat }} / {{ meta.concurrency }}</dd>
-  <dt>報告文件</dt><dd>reports/{{ name }}.json</dd>
-</dl>
+{% eval_dashboard name as d %}
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-flask"/></svg> 评测报告</span>
+    <h1>{{ meta.started_at|default:name }} · {% if meta.mock %}mock{% else %}真实模型{% endif %}</h1>
+    <div class="row subtle">
+      {% if meta.mock %}<span class="badge badge-outline">mock 固定输出</span>{% else %}<span class="mono">{{ meta.model|default:"-" }}</span>{% endif %}
+      <span>·</span><span>重复 {{ meta.repeat }} 次</span><span>·</span><span>并发 {{ meta.concurrency }}</span>
+      <span>·</span><span>平均 {{ d.avg_seconds }}s / 次</span>
+      <span>·</span><span>数据库 <span class="mono">{{ meta.db }}</span></span>
+      <span>·</span><span class="mono">reports/{{ name }}.json</span>
+    </div>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{% url 'ui-eval-cases' %}"><svg class="icon"><use href="#i-book"/></svg> 查看测例</a>
+    <a class="btn btn-primary" href="{% url 'ui-evals' %}#new-run"><svg class="icon"><use href="#i-play"/></svg> 发起评测</a>
+  </div>
+</div>
 
-<section class="card">
-  <h2>匯總指標</h2>
-  <table class="table"><tbody>
-  {% for label, value in metrics %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
-  </tbody></table>
-</section>
+<div class="stats">
+  {% for s in d.stats %}
+  <div class="stat"><div class="stat-label"><svg class="icon"><use href="#i-{{ s.icon }}"/></svg> {{ s.label }}</div>
+    {% if forloop.first %}<div class="stat-value">{{ s.ok }}<small>/ {{ s.total }}</small></div><div class="stat-foot">{% if s.pct is not None %}{{ s.pct }}% · {% endif %}{{ s.foot }}</div>
+    {% else %}<div class="stat-value">{% if s.pct is None %}–{% else %}{{ s.pct }}<small>%</small>{% endif %}</div><div class="stat-foot">{{ s.foot }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
 
-<section class="card">
-  <h2>通過矩陣</h2>
-  {% include "presentation/eval_matrix.html" with m=row.matrix name=name compact=False %}
-</section>
+<div class="section-title">
+  <h2>通过矩阵</h2>
+  <span class="legend"><span class="cell-pill cell-pass">PASS</span><span class="cell-pill cell-fail">FAIL</span><span class="cell-pill cell-none">–</span> 未运行 · 悬停查看失败原因，点击查看详情</span>
+</div>
+<div class="table-wrap">
+  {% include "presentation/eval_matrix.html" with d=d name=name compact=False %}
+</div>
 
-<h2>每次運行</h2>
-{% for r in runs %}
-<details class="eval-run {% if r.passed %}pass{% else %}fail{% endif %}"{% if not r.passed %} open{% endif %}>
-  <summary><strong>{{ r.case_id }}#{{ r.run }}</strong> {% if r.passed %}<span class="verdict pass">PASS</span>{% else %}<span class="verdict fail">FAIL</span>{% endif %}
-    {{ r.title }} <span class="muted">{{ r.check_count }} 項檢查 · {{ r.seconds }}s</span></summary>
-  {% if r.failures %}<ul class="checks">{% for c in r.failures %}<li class="check fail">✗ <code>{{ c.name }}</code>：{{ c.detail }}</li>{% endfor %}</ul>{% endif %}
-  <p><a href="{% url 'ui-eval-run' name r.case_id r.run %}">查看測例、模型輸出、入庫記錄、全部檢查與導出 →</a></p>
-</details>
-{% endfor %}
+<div class="grid-2" style="margin-top: var(--sp-5); align-items: start">
+  <section class="card">
+    <div class="card-header"><h2>汇总指标</h2></div>
+    <div>
+      {% for b in d.bars %}
+      <div class="metric-row"><span>{{ b.label }}</span><div class="progress" data-status="{{ b.status }}"><span class="progress-track"><span class="progress-fill" style="width:{{ b.width }}%"></span></span></div><span class="val">{{ b.ok }}/{{ b.total }}</span></div>
+      {% endfor %}
+      <div class="metric-row metric-wide"><span>漏项 / 多拆 · 错引（其中 forbidden）</span><span class="val">{{ d.counts.missing }} / {{ d.counts.extra }} · {{ d.counts.wrong }}（{{ d.counts.forbidden }}）</span></div>
+    </div>
+    <details class="checks-ok-toggle"><summary>与 Markdown 报告一致的原始指标</summary>
+      <table class="table" style="margin-top: var(--sp-2)"><tbody>
+      {% for label, value in metrics %}<tr><td>{{ label }}</td><td class="tabular" style="text-align:right">{{ value }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>失败原因</h2><span class="aside"><span class="badge {% if row.passed == row.runs %}badge-success{% else %}badge-danger{% endif %}">{% if row.passed == row.runs %}全部通过{% else %}{{ row.passed }}/{{ row.runs }} 通过{% endif %}</span></span></div>
+    {% for r in runs %}{% if not r.passed %}
+    <div class="failure">
+      <div class="row"><span class="cell-pill cell-fail">FAIL</span><a href="{% url 'ui-eval-run' name r.case_id r.run %}" class="mono">{{ r.case_id }}#{{ r.run }}</a><span class="subtle">{{ r.title }} · {{ r.check_count }} 项检查 · {{ r.seconds }}s</span></div>
+      {% if r.error and not r.failures %}<pre>{{ r.error }}</pre>{% endif %}
+      {% if r.failures %}<pre>{% for c in r.failures %}{{ c.name }}: {{ c.detail }}{% if not forloop.last %}
+{% endif %}{% endfor %}</pre>{% endif %}
+    </div>
+    {% endif %}{% endfor %}
+    {% if row.passed == row.runs %}<div class="empty"><div class="empty-icon"><svg class="icon icon-xl"><use href="#i-check-circle"/></svg></div><h3>没有失败的运行</h3><p>{{ row.runs }} 次运行全部通过判分检查。</p></div>{% endif %}
+  </section>
+</div>
+
+<div class="section-title"><h2>全部运行</h2><span class="subtle">{{ runs|length }} 次</span></div>
+<div class="table-wrap">
+<table class="table dense">
+  <thead><tr><th style="width:110px">运行</th><th style="width:80px">结果</th><th>测例</th><th style="width:110px">检查</th><th style="width:90px">耗时</th><th style="width:40px"></th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+  <tr>
+    <td><a class="primary mono" href="{% url 'ui-eval-run' name r.case_id r.run %}">{{ r.case_id }}#{{ r.run }}</a></td>
+    <td>{% if r.passed %}<span class="cell-pill cell-pass">PASS</span>{% else %}<span class="cell-pill cell-fail">FAIL</span>{% endif %}</td>
+    <td>{{ r.title }}</td>
+    <td class="tabular">{% if r.failures %}<span style="color:var(--danger)">{{ r.failures|length }} 项失败</span> / {{ r.check_count }}{% else %}{{ r.check_count }} 项通过{% endif %}</td>
+    <td class="tabular">{{ r.seconds }}s</td>
+    <td><a class="btn btn-ghost btn-icon btn-sm" href="{% url 'ui-eval-run' name r.case_id r.run %}" aria-label="查看详情"><svg class="icon"><use href="#i-chevron-right"/></svg></a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}
