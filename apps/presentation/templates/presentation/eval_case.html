@@ -1,0 +1,67 @@
+{% extends "presentation/base.html" %}
+{% load static %}
+{% block title %}{{ desc.title }} · 测例{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-evals' %}">评测</a><span aria-current="page">{{ desc.title|truncatechars:30 }}</span>{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-book"/></svg> 测例 <span class="mono">{{ case.id }}</span></span>
+    <h1>{{ desc.title }}</h1>
+    <p class="page-desc"><strong>考点：</strong>{{ desc.description }}</p>
+  </div>
+  <div class="page-actions">
+    {% if selected %}<a class="btn btn-secondary" href="{% url 'ui-eval-run' selected.name case.id selected.run %}"><svg class="icon"><use href="#i-external"/></svg> 单独打开选中的运行</a>{% endif %}
+  </div>
+</div>
+
+<div class="case-cols card">
+  <section class="case-col">
+    <h2 class="case-col-title"><svg class="icon"><use href="#i-message"/></svg> 输入：交给模型的内容</h2>
+    {% include "presentation/_eval_input.html" with d=desc %}
+  </section>
+  <section class="case-col">
+    <h2 class="case-col-title"><svg class="icon"><use href="#i-check-circle"/></svg> 期望输出：怎样才算做对</h2>
+    {% include "presentation/_eval_expected.html" with d=desc %}
+  </section>
+</div>
+
+<div class="section-title section-anchor" id="runs"><h2>历次运行</h2><span class="subtle">{{ runs|length }} 次 · 新的在上面</span></div>
+{% if runs %}
+<div class="runs-split">
+  <nav class="card run-list" aria-label="历次运行">
+    {% for r in runs %}
+    <a class="run-item{% if selected and r.name == selected.name and r.run == selected.run %} is-selected{% endif %}" href="?run={{ r.name }}.{{ r.run }}#runs"{% if selected and r.name == selected.name and r.run == selected.run %} aria-current="true"{% endif %}>
+      <span class="run-dot {% if r.passed %}ok{% else %}fail{% endif %}" aria-hidden="true"></span>
+      <span class="run-main">
+        <span class="run-line"><strong>{% if r.passed %}通过{% else %}未通过{% endif %}</strong> <span class="tabular subtle">{{ r.info.started_at }} · 第 {{ r.run }} 次</span></span>
+        <span class="run-model subtle">{% if r.info.mock %}固定输出（mock）{% else %}{{ r.info.model|default:"-" }}{% endif %}</span>
+        {% if r.reason %}<span class="run-reason">{{ r.reason }}</span>{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </nav>
+  <div class="stack run-pane">
+    {% if trace %}{% with result=trace.result turns=trace.turns first_fail=trace.first_fail failures=trace.failures checks=trace.checks failed_count=trace.failed_count passed_count=trace.passed_count check_labels=trace.check_labels %}
+    <div class="run-pane-head">
+      <div><strong>{{ trace.info.started_at }} · 第 {{ result.run }} 次</strong> <span class="subtle">{% if trace.info.mock %}固定输出（mock）{% else %}{{ trace.info.model }}{% endif %}</span></div>
+      <a class="btn btn-secondary btn-sm" href="{% url 'ui-eval-run' trace.name case.id result.run %}">单独打开 · 可分享链接 <svg class="icon"><use href="#i-chevron-right"/></svg></a>
+    </div>
+    {% include "presentation/_eval_verdict.html" %}
+    {% include "presentation/_eval_transcript.html" %}
+    {% include "presentation/_eval_checks.html" %}
+    {% endwith %}{% endif %}
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="empty"><div class="empty-icon"><svg class="icon icon-xl"><use href="#i-flask"/></svg></div><h3>还没有运行过</h3><p>在评测首页点「发起评测」，选中这个测例即可。</p></div></div>
+{% endif %}
+
+<details class="card raw-def">
+  <summary class="card-header"><span class="subtle">查看原始定义（JSON）</span></summary>
+  <div class="code-wrap" style="padding: 0 var(--sp-5) var(--sp-4)"><pre class="json">{{ case_json }}</pre></div>
+</details>
+<div id="eval-i18n" hidden><span data-k="copied">已复制</span><span data-k="link_copied">链接已复制</span><span data-k="collapse">收起</span></div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}
