@@ -47,15 +47,32 @@ def report_path(name: str) -> Optional[Path]:
     return path if path.is_file() else None
 
 
+_report_cache: dict[str, tuple[tuple, Optional[dict]]] = {}
+
+
 def load_report(name: str) -> Optional[dict]:
+    """Parsed report, cached by file mtime/size (and the secret used for redaction).
+
+    Callers must treat the result as read-only.
+    """
     path = report_path(name)
     if path is None:
         return None
     try:
+        stat = path.stat()
+    except OSError:
+        return None
+    key = (stat.st_mtime_ns, stat.st_size, tuple(os.environ.get(n, "") for n in SECRET_ENV))
+    cached = _report_cache.get(str(path))
+    if cached and cached[0] == key:
+        return cached[1]
+    try:
         data = json.loads(redact(path.read_text(encoding="utf-8")))
     except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) else None
+        data = None
+    data = data if isinstance(data, dict) else None
+    _report_cache[str(path)] = (key, data)
+    return data
 
 
 def report_names() -> list[str]:
@@ -176,6 +193,45 @@ def activity_views(result: dict) -> list[dict]:
         views.append({**a, "index": j, "review_texts": review_texts(a),
                       "aligned_to": aligned_to.get(j)})
     return views
+
+
+# --- History across reports ------------------------------------------------------
+
+
+def readable_reports() -> list[tuple[str, dict]]:
+    """(name, report) for every readable report, newest first."""
+    out = []
+    for name in report_names():
+        report = load_report(name)
+        if report is not None:
+            out.append((name, report))
+    return out
+
+
+def results_by_case(report: dict) -> dict[str, list[dict]]:
+    by_case: dict[str, list[dict]] = {}
+    for r in report.get("results", []):
+        by_case.setdefault(str(r.get("case_id")), []).append(r)
+    for runs in by_case.values():
+        runs.sort(key=lambda r: int(r.get("run", 0)))
+    return by_case
+
+
+def case_outcome(runs: list[dict]) -> dict:
+    """Pass count of one case in one report; ``focus`` is the first failed run, else run 1."""
+    passed = sum(1 for r in runs if r.get("passed"))
+    focus = next((r for r in runs if not r.get("passed")), runs[0] if runs else None)
+    return {"passed": passed, "total": len(runs), "ok": bool(runs) and passed == len(runs),
+            "focus": focus, "focus_run": int(focus.get("run", 0)) if focus else 0}
+
+
+def report_info(name: str, report: dict) -> dict:
+    meta = report.get("meta", {})
+    summary = report.get("summary", {})
+    return {"name": name, "started_at": meta.get("started_at", "") or name,
+            "model": meta.get("model", ""), "mock": bool(meta.get("mock")),
+            "passed": int(summary.get("passed", 0)), "runs": int(summary.get("runs", 0)),
+            "repeat": meta.get("repeat", ""), "concurrency": meta.get("concurrency", "")}
 
 
 # --- Cases ---------------------------------------------------------------------
