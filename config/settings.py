@@ -1,0 +1,50 @@
+"""Local-only Django configuration for the ScholarTrace database layer."""
+
+import os
+from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env", override=False)
+
+
+def required_env(name):
+    value = os.environ.get(name, "")
+    if not value or value.startswith("replace-with-"):
+        raise ImproperlyConfigured(f"Set {name} in .env; see README.md.")
+    return value
+
+
+SECRET_KEY = required_env("DJANGO_SECRET_KEY")
+DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]"]
+
+INSTALLED_APPS = ["apps.storage.apps.StorageConfig"]
+MIDDLEWARE = []
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+db_host = os.environ.get("POSTGRES_HOST", "127.0.0.1")
+if db_host not in {"127.0.0.1", "localhost", "::1"}:
+    raise ImproperlyConfigured("The first version only connects to local PostgreSQL.")
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("POSTGRES_DB", "scholar_trace"),
+        "USER": os.environ.get("POSTGRES_USER", "scholar_trace"),
+        "PASSWORD": required_env("POSTGRES_PASSWORD"),
+        "HOST": db_host,
+        "PORT": os.environ.get("POSTGRES_PORT", "55432"),
+        "CONN_MAX_AGE": 60,
+        "OPTIONS": {"connect_timeout": 5, "application_name": "scholar_trace"},
+    }
+}
+
+LANGUAGE_CODE = "zh-hant"
+TIME_ZONE = "Asia/Hong_Kong"
+USE_I18N = True
+USE_TZ = True
