@@ -220,6 +220,22 @@ source ~/.config/scholar_trace/env.sh                        # 真實 LLM 需要
 .venv/bin/python scripts/run_cases.py --case case03 --case case07
 ```
 
+倉庫根目錄的 `eval.sh` 是同一腳本的快捷方式：`~/.config/scholar_trace/env.sh` 存在時先 `source` 它，再把參數原樣傳給 `run_cases.py`：
+
+```bash
+./eval.sh --mock
+./eval.sh --repeat 3 --concurrency 6
+./eval.sh --case case01
+```
+
+**網頁評測面板**：服務啟動後開啟 <http://127.0.0.1:8000/ui/evals/>（頂部導航「評測」；遠端伺服器可用 `ssh -L 8000:127.0.0.1:8000 <host>` 轉發）。
+
+- 列出 `reports/` 下全部報告（新的在前）：模式、模型、重複次數、總通過數和 case × 次的 PASS／FAIL 矩陣。報告詳情有匯總指標；點進每次運行可看測例、模型原始輸出、解析後的活動、模擬確認後入庫的記錄、全部判分檢查（失敗項在前並高亮）和導出內容。
+- 「測例」頁 `/ui/evals/cases/` 列出 10 個案例的標題、考點和請求原文。
+- 「發起評測」表單：選 case、重複次數、真實模型／mock、並發數；服務在背景啟動 `scripts/run_cases.py`（固定 `--db scholar_trace_c`），同時只允許一個評測。進度頁 `/ui/evals/run/` 逐個顯示 PASS／FAIL，完成後自動跳到新報告。真實模型讀取 runserver 程序的 LLM 環境變數，未設定時頁面會提示，需先 `source ~/.config/scholar_trace/env.sh` 再啟動 runserver。子程序輸出記錄在 `data/evals/`。
+
+頁面只讀取 `reports/rollout_<時間>.json`（檔名按白名單校驗）；報告寫入及頁面顯示時都會把 `SCHOLAR_TRACE_LLM_API_KEY` 的值替換為 `***`。
+
 腳本使用獨立資料庫 `--db`（預設 `scholar_trace_c`，需預先建立），每次執行前清空業務表，不會連到開發資料庫 `scholar_trace`。報告寫入 `reports/rollout_<時間>.md` 和 `.json`（JSON 含模型原始輸出）；`reports/` 預設不進 Git，最終報告另行提交。
 
 ## 備份
