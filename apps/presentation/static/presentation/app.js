@@ -151,6 +151,18 @@
     });
   }
 
+  // Links that open a <details> section (e.g. the record edit form) before jumping to it.
+  document.querySelectorAll("[data-open-details]").forEach(function (link) {
+    link.addEventListener("click", function () {
+      var target = document.getElementById(link.dataset.openDetails);
+      if (target) target.open = true;
+    });
+  });
+  if (location.hash) {
+    var hashed = document.getElementById(location.hash.slice(1));
+    if (hashed && hashed.tagName === "DETAILS") hashed.open = true;
+  }
+
   window.ST = { t: t, toast: toast, fetchJSON: fetchJSON, setTheme: setTheme, icon: icon };
 
   // --- Confirm dialogs and busy buttons ---------------------------------------

@@ -18,7 +18,7 @@
     {% if projects %}
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>名称</th><th>类型</th><th>使用记录</th><th>创建时间</th></tr></thead>
+        <thead><tr><th>名称</th><th>类别</th><th>使用记录</th><th>创建时间</th></tr></thead>
         <tbody>
         {% for p in projects %}
           <tr>
@@ -50,7 +50,7 @@
       <form method="post" class="card-body stack">{% csrf_token %}
         <label class="field"><span class="label">项目名称</span>
           <input class="input" name="name" required maxlength="200" value="{{ form.name|default:'' }}" placeholder="例如：多模态检索论文"></label>
-        <label class="field"><span class="label">项目类型</span>
+        <label class="field"><span class="label">项目类别</span>
           <select class="select" name="project_type">{% for value, label in project_type_choices %}
             <option value="{{ value }}" {% if form.project_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
           </select></label>
