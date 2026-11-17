@@ -4,10 +4,12 @@ Usage (server must be running, default http://127.0.0.1:8000):
 
     python -m apps.extraction.adapter projects
     python -m apps.extraction.adapter prompt --project <project_id>
+    python -m apps.extraction.adapter rules [--project-type TYPE] [--full]
     python -m apps.extraction.adapter submit --project <project_id> --file analysis.json \\
         [--agent-name NAME] [--model-name MODEL] [--request-text TEXT]
 
-``submit`` posts to ``POST /drafts`` and prints the analysis summary plus the
+``rules`` reads the local rules directory (no server needed) and lists the
+rule ids an analysis may cite. ``submit`` posts to ``POST /drafts`` and prints the analysis summary plus the
 confirmation page link. Exit code 2 means the analysis failed validation; the
 field errors are printed so the Agent can fix the JSON and resubmit.
 
@@ -22,9 +24,11 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Optional
 
 DEFAULT_SERVER = "http://127.0.0.1:8000"
+DEFAULT_RULES_DIR = Path(__file__).resolve().parents[2] / "rules"
 
 
 class AdapterError(RuntimeError):
@@ -78,6 +82,35 @@ def submit(server: str, project_id: str, analysis, *, agent_name: str = "", mode
     })
 
 
+def list_rules(directory, project_type: str = "") -> list[tuple[dict, dict]]:
+    """Return (rule_set, rule) pairs from rules/*.json applicable to project_type."""
+    pairs = []
+    for path in sorted(Path(directory).glob("*.json")):
+        rule_set = json.loads(path.read_text(encoding="utf-8"))
+        for rule in rule_set.get("rules", []):
+            types = rule.get("applies_to_project_types") or []
+            if not project_type or not types or project_type in types:
+                pairs.append((rule_set, rule))
+    return pairs
+
+
+def _print_rules(pairs, full: bool) -> None:
+    versions = dict.fromkeys(f"{s['rule_set_id']}@{s['version']}" for s, _ in pairs)
+    print("# 規則集：" + ("；".join(versions) or "（無）"))
+    print("# rule_id\t使用等級\t標題\t適用工作類別\t適用項目類型")
+    for _, rule in pairs:
+        print("\t".join([
+            rule["rule_id"], rule.get("usage_level") or "-", rule["title"],
+            ",".join(rule.get("applies_to_work_types") or []) or "-",
+            ",".join(rule.get("applies_to_project_types") or []) or "全部",
+        ]))
+        if full:
+            print(f"    原文位置：{rule.get('source_ref', '')}")
+            print(f"    條款內容：{rule.get('text', '')}")
+            if rule.get("notes"):
+                print(f"    備註：{rule['notes']}")
+
+
 def _format_errors(payload: dict) -> str:
     lines = [payload.get("message", "提交失敗")]
     for error in payload.get("errors", []):
@@ -94,6 +127,12 @@ def main(argv=None) -> int:
     sub.add_parser("projects", help="list projects")
     prompt = sub.add_parser("prompt", help="print analysis instructions for a project")
     prompt.add_argument("--project", required=True)
+    rules = sub.add_parser("rules", help="list citable rules from the local rules directory")
+    rules.add_argument("--project-type", default="",
+                       help="coursework, paper, thesis or other; omit to list all")
+    rules.add_argument("--rules-dir",
+                       default=os.environ.get("SCHOLAR_TRACE_RULES_DIR", str(DEFAULT_RULES_DIR)))
+    rules.add_argument("--full", action="store_true", help="also print source and rule text")
     send = sub.add_parser("submit", help="submit an analysis JSON file")
     send.add_argument("--project", required=True)
     send.add_argument("--file", required=True, help="analysis JSON file, or - for stdin")
@@ -107,6 +146,8 @@ def main(argv=None) -> int:
         if args.command == "projects":
             for project in request(args.server, "GET", "/projects")["projects"]:
                 print(f"{project['id']}\t{project['project_type']}\t{project['name']}")
+        elif args.command == "rules":
+            _print_rules(list_rules(args.rules_dir, args.project_type), args.full)
         elif args.command == "prompt":
             data = request(args.server, "GET", f"/projects/{args.project}/analysis-prompt")
             print(data["instructions"])
