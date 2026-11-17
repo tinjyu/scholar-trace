@@ -43,7 +43,7 @@ class LLMConfig:
                   for name in ("base_url", "api_key", "model")}
         missing = [f"SCHOLAR_TRACE_LLM_{k.upper()}" for k, v in values.items() if not v]
         if missing:
-            raise LLMNotConfigured("未設定 LLM 環境變數：" + ", ".join(missing))
+            raise LLMNotConfigured("未设置 LLM 环境变量：" + ", ".join(missing))
         timeout = float(os.environ.get("SCHOLAR_TRACE_LLM_TIMEOUT", "120"))
         return cls(timeout=timeout, **values)
 
@@ -71,7 +71,7 @@ class LLMClient:
                 temperature=0,
             )
         except Exception as exc:  # network / API errors from the SDK
-            raise LLMCallFailed(f"LLM 呼叫失敗：{exc}") from exc
+            raise LLMCallFailed(f"LLM 调用失败：{exc}") from exc
         return response.choices[0].message.content or ""
 
 

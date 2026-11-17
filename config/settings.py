@@ -63,7 +63,7 @@ DATABASES = {
     }
 }
 
-LANGUAGE_CODE = "zh-hant"
+LANGUAGE_CODE = "zh-hans"
 TIME_ZONE = "Asia/Hong_Kong"
 USE_I18N = True
 USE_TZ = True

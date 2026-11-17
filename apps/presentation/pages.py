@@ -34,15 +34,15 @@ from apps.storage.service import NotFound, ServiceError
 from . import common
 
 FLASH = {
-    "project_created": "已建立項目。",
-    "confirmed": "已保存所選工作為正式使用記錄。",
-    "confirmed_none": "未採用任何候選工作，沒有建立記錄。",
-    "manual_saved": "已補記使用記錄。",
+    "project_created": "已新建项目。",
+    "confirmed": "已保存所选工作为正式使用记录。",
+    "confirmed_none": "未采用任何候选工作，没有创建记录。",
+    "manual_saved": "已补记使用记录。",
     "record_saved": "已保存修改。",
-    "record_deleted": "已刪除記錄。",
-    "item_added": "已新增核查項。",
-    "item_saved": "已保存核查項。",
-    "item_deleted": "已刪除核查項。",
+    "record_deleted": "已删除记录。",
+    "item_added": "已新增核查项。",
+    "item_saved": "已保存核查项。",
+    "item_deleted": "已删除核查项。",
 }
 
 PROJECT_TYPE_CHOICES = list(Project.Type.choices)
@@ -54,7 +54,7 @@ REVIEW_FILTER_CHOICES = [("unchecked", "待核查（未完成）"), *REVIEW_STAT
 
 def describe_errors(exc: Exception) -> list[str]:
     if isinstance(exc, ValidationError):
-        return [f"{'.'.join(str(p) for p in e['loc']) or '表單'}：{e['msg']}" for e in exc.errors()]
+        return [f"{'.'.join(str(p) for p in e['loc']) or '表单'}：{e['msg']}" for e in exc.errors()]
     if isinstance(exc, ServiceError):
         details = [f"{'.'.join(str(p) for p in e['loc'])}：{e['msg']}" for e in exc.errors]
         return [exc.message, *details]
@@ -97,7 +97,7 @@ def local_input(value: Optional[datetime]) -> str:
 def get_project_or_404(project_id) -> Project:
     project = repo.get_project(project_id)
     if project is None:
-        raise Http404("項目不存在")
+        raise Http404("项目不存在")
     return project
 
 
@@ -161,7 +161,7 @@ def analyze_page(request, project_id):
         form = request.POST
         request_text = form.get("request", "").strip()
         if not request_text:
-            errors = ["請填寫用戶給 AI 的請求。"]
+            errors = ["请填写用户给 AI 的请求。"]
         else:
             try:
                 draft = common.analyze_and_store(project, request_text, form.get("context", ""))
@@ -195,7 +195,7 @@ def _activity_form(activity, post=None) -> dict:
 def draft_page(request, operation_id):
     draft = extraction.store.get(operation_id)
     if draft is None:
-        raise Http404("草稿不存在或服務已重新啟動")
+        raise Http404("草稿不存在或服务已重启")
     project = get_project_or_404(draft.project_id)
     errors = []
     post = request.POST if request.method == "POST" else None
@@ -206,7 +206,7 @@ def draft_page(request, operation_id):
             if not form["adopt"]:
                 continue
             if form["extent"] == "partial" and form["scope"].strip() == form["activity"].suggested_scope:
-                errors.append(f"「{form['work_summary']}」為部分採用，請把採用範圍改為實際採用的部分。")
+                errors.append(f"「{form['work_summary']}」为部分采用，请把采用范围改为实际采用的部分。")
             choices.append({
                 "activity_id": form["key"], "adoption_extent": form["extent"],
                 "adopted_scope": form["scope"], "work_summary": form["work_summary"],
@@ -326,7 +326,7 @@ def record_page(request, record_id):
     try:
         record = storage.get_record_detail(record_id)
     except NotFound:
-        raise Http404("記錄不存在")
+        raise Http404("记录不存在")
     progress = storage.review_progress(record)
     current_rules = [rule.rule_id for rule in record.rules.all()]
     options = common.rule_choices(record.project.project_type)

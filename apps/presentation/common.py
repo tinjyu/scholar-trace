@@ -21,7 +21,7 @@ def catalog():
 def require_draft(operation_id) -> DraftBatch:
     draft = extraction.store.get(operation_id)
     if draft is None:
-        raise NotFound("草稿不存在或服務已重新啟動；請重新提交分析或手動補記。")
+        raise NotFound("草稿不存在或服务已重启；请重新提交分析或手动补记。")
     return draft
 
 
@@ -39,7 +39,7 @@ def analyze_and_store(project, request_text: str, context: str = "",
     outcome = llm.analyze(project, rules, request_text, context,
                           complete=complete, model_name=model_name)
     if outcome.analysis is None:
-        raise ValidationFailed("模型輸出兩次均未通過校驗", outcome.errors[-1])
+        raise ValidationFailed("模型输出两次均未通过校验", outcome.errors[-1])
     draft = extraction.build_draft(
         project, outcome.analysis, rules, agent_name="scholar-trace-llm",
         model_name=outcome.model_name, request_text=request_text,

@@ -54,27 +54,27 @@ AdoptionExtent = Literal["full", "partial"]
 ProjectType = Literal["coursework", "paper", "thesis", "other"]
 
 WORK_TYPE_LABELS = {
-    "literature_review": "文獻工作",
-    "idea_development": "構思討論",
-    "data_analysis": "數據整理分析",
-    "code_assistance": "程式碼輔助",
+    "literature_review": "文献工作",
+    "idea_development": "构思讨论",
+    "data_analysis": "数据整理分析",
+    "code_assistance": "代码辅助",
     "text_drafting": "文字初稿",
-    "text_polishing": "潤色",
-    "translation": "翻譯",
+    "text_polishing": "润色",
+    "translation": "翻译",
     "other": "其他",
-    "unclassified": "待分類",
+    "unclassified": "待分类",
 }
 MAPPING_STATUS_LABELS = {
-    "matched": "已匹配條款",
-    "unmatched": "未匹配條款",
-    "needs_context": "需要背景或人工判斷",
+    "matched": "已匹配条款",
+    "unmatched": "未匹配条款",
+    "needs_context": "需要背景或人工判断",
 }
-ADOPTION_EXTENT_LABELS = {"full": "全部採用", "partial": "部分採用"}
+ADOPTION_EXTENT_LABELS = {"full": "全部采用", "partial": "部分采用"}
 REVIEW_STATUS_LABELS = {
-    "not_configured": "尚未設定核查項",
-    "pending": "未開始",
-    "in_progress": "檢查中",
-    "completed": "已完成目前清單",
+    "not_configured": "尚未设置核查项",
+    "pending": "未开始",
+    "in_progress": "检查中",
+    "completed": "已完成目前清单",
 }
 REVIEW_STATUSES = tuple(REVIEW_STATUS_LABELS)
 

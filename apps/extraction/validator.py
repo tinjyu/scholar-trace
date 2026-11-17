@@ -42,7 +42,7 @@ def extract_json_object(text: str) -> dict:
             continue
         if isinstance(value, dict):
             return value
-    raise AnalysisError([{"loc": [], "msg": "輸出中找不到有效的 JSON 物件"}])
+    raise AnalysisError([{"loc": [], "msg": "输出中找不到有效的 JSON 对象"}])
 
 
 def _coerce_questions(data: Any) -> Any:
@@ -99,9 +99,9 @@ def validate_analysis(
             entry = catalog.get(rule_id)
             loc = ["activities", index, "matched_rule_ids", rule_index]
             if entry is None:
-                errors.append({"loc": loc, "msg": f"條款 ID 不存在於規則庫：{rule_id}"})
+                errors.append({"loc": loc, "msg": f"条款 ID 不存在于规则库：{rule_id}"})
             elif project_type and not entry.rule.applies_to_project(project_type):
-                errors.append({"loc": loc, "msg": f"條款 {rule_id} 不適用於項目類型 {project_type}"})
+                errors.append({"loc": loc, "msg": f"条款 {rule_id} 不适用于项目类型 {project_type}"})
     if errors:
         raise AnalysisError(errors)
     return result

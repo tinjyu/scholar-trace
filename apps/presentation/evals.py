@@ -123,17 +123,17 @@ def metric_rows(summary: dict) -> list[tuple[str, str]]:
     analysed = runs - int(summary.get("invalid_analysis", 0))
     flow = summary.get("flow_checks", {})
     return [
-        ("總通過", _ratio(int(summary.get("passed", 0)), runs)),
-        ("分析通過校驗的運行", _ratio(analysed, runs)),
-        ("活動數符合 activity_count", _ratio(get("count_ok"), analysed)),
-        ("期望活動被對齊", _ratio(get("found"), get("expected"))),
-        ("漏項 / 多拆", f"{get('missing')} / {get('extra')}"),
-        ("work_type 正確（漏項算錯）", _ratio(get("work_type_ok"), get("expected"))),
-        ("mapping_status 正確（漏項算錯）", _ratio(get("mapping_status_ok"), get("expected"))),
-        ("必中條款命中", _ratio(get("required_hit"), get("required_total"))),
-        ("錯引數（其中 forbidden）", f"{get('wrong_citations')}（{get('forbidden_citations')}）"),
-        ("條款匹配準確率（無漏引且無錯引 / 已對齊）", _ratio(get("rule_ok"), get("found"))),
-        ("流程斷言（確認後 + review_steps）",
+        ("总通过", _ratio(int(summary.get("passed", 0)), runs)),
+        ("分析通过校验的运行", _ratio(analysed, runs)),
+        ("活动数符合 activity_count", _ratio(get("count_ok"), analysed)),
+        ("期望活动被对齐", _ratio(get("found"), get("expected"))),
+        ("漏项 / 多拆", f"{get('missing')} / {get('extra')}"),
+        ("work_type 正确（漏项算错）", _ratio(get("work_type_ok"), get("expected"))),
+        ("mapping_status 正确（漏项算错）", _ratio(get("mapping_status_ok"), get("expected"))),
+        ("必中条款命中", _ratio(get("required_hit"), get("required_total"))),
+        ("错引数（其中 forbidden）", f"{get('wrong_citations')}（{get('forbidden_citations')}）"),
+        ("条款匹配准确率（无漏引且无错引 / 已对齐）", _ratio(get("rule_ok"), get("found"))),
+        ("流程断言（确认后 + review_steps）",
          _ratio(int(flow.get("ok", 0)), int(flow.get("total", 0)))),
     ]
 

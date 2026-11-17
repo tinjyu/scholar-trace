@@ -63,19 +63,19 @@ def api(*methods):
             body = None
             if request.method in ("POST", "PATCH", "PUT") or (request.method == "DELETE" and request.body):
                 if request.content_type != "application/json":
-                    return error_response(415, "unsupported_media_type", "請使用 application/json")
+                    return error_response(415, "unsupported_media_type", "请使用 application/json")
                 try:
                     body = json.loads(request.body or b"{}")
                 except (json.JSONDecodeError, UnicodeDecodeError):
-                    return error_response(400, "invalid_json", "請求內容不是有效的 JSON")
+                    return error_response(400, "invalid_json", "请求内容不是有效的 JSON")
                 if not isinstance(body, dict):
-                    return error_response(400, "invalid_json", "請求內容必須是 JSON 物件")
+                    return error_response(400, "invalid_json", "请求内容必须是 JSON 对象")
             try:
                 return view(request, *args, body=body, **kwargs)
             except ValidationError as exc:
-                return error_response(400, "validation_failed", "欄位校驗失敗", pydantic_errors(exc))
+                return error_response(400, "validation_failed", "字段校验失败", pydantic_errors(exc))
             except AnalysisError as exc:
-                return error_response(400, "validation_failed", "分析未通過校驗", exc.errors)
+                return error_response(400, "validation_failed", "分析未通过校验", exc.errors)
             except ServiceError as exc:
                 return JsonResponse(exc.as_dict(), status=exc.status,
                                     json_dumps_params={"ensure_ascii": False})
@@ -145,7 +145,7 @@ def drafts_analyze(request, body):
     project = storage.require_project(body.get("project_id"))
     request_text = str(body.get("request", "")).strip()
     if not request_text:
-        raise ValidationFailed("請提供用戶請求", [{"loc": ["request"], "msg": "must not be blank"}])
+        raise ValidationFailed("请提供用户请求", [{"loc": ["request"], "msg": "must not be blank"}])
     draft = common.analyze_and_store(project, request_text, str(body.get("context", "")))
     return ok(draft_payload(draft, request), status=201)
 
@@ -193,7 +193,7 @@ def _expected_version(request, body):
     try:
         return int(raw)
     except (TypeError, ValueError):
-        raise ValidationFailed("expected_version 必須是整數",
+        raise ValidationFailed("expected_version 必须是整数",
                                [{"loc": ["expected_version"], "msg": "invalid integer"}])
 
 

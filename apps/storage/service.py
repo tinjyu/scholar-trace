@@ -100,7 +100,7 @@ def update_project(project_id, data: ProjectInput) -> Project:
     with transaction.atomic():
         project = Project.objects.select_for_update().filter(pk=project_id).first()
         if project is None:
-            raise NotFound("項目不存在")
+            raise NotFound("项目不存在")
         for key, value in data.model_dump().items():
             setattr(project, key, value)
         project.updated_at = timezone.now()
@@ -111,7 +111,7 @@ def update_project(project_id, data: ProjectInput) -> Project:
 def require_project(project_id) -> Project:
     project = repo.get_project(project_id)
     if project is None:
-        raise NotFound("項目不存在")
+        raise NotFound("项目不存在")
     return project
 
 
@@ -134,11 +134,11 @@ def _resolve_rules(rule_ids, known: Mapping[str, RuleRef], catalog: RuleCatalog,
     for index, rule_id in enumerate(rule_ids):
         ref = known.get(rule_id) or catalog.get(rule_id)
         if ref is None:
-            errors.append(field_error([*loc, index], f"未知條款 ID：{rule_id}"))
+            errors.append(field_error([*loc, index], f"未知条款 ID：{rule_id}"))
         else:
             refs.append(ref)
     if errors:
-        raise ValidationFailed("條款 ID 無效", errors)
+        raise ValidationFailed("条款 ID 无效", errors)
     return refs
 
 
@@ -146,7 +146,7 @@ def _check_mapping(status, rule_ids, reason, loc) -> None:
     try:
         check_mapping(status, rule_ids, reason)
     except ValueError as exc:
-        raise ValidationFailed("匹配狀態與條款不一致", [field_error(loc, str(exc))]) from exc
+        raise ValidationFailed("匹配状态与条款不一致", [field_error(loc, str(exc))]) from exc
 
 
 _FINGERPRINT_FIELDS = ["work_summary", "work_type", "mapping_status", "reason", "adopted_scope",
@@ -201,7 +201,7 @@ def _save_new_records(items: list[_NewRecord], source: str) -> list[UsageRecord]
                     )
                     if _existing_fingerprint(existing, item.compare_time) != expected:
                         raise DuplicateConflict(
-                            "此記錄已存在且內容不同；請改用修改接口。", record_id=str(item.id)
+                            "此记录已存在且内容不同；请改用修改接口。", record_id=str(item.id)
                         )
                     saved[item.id] = existing
                     continue
@@ -225,11 +225,11 @@ def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCa
     """Persist the activities the user adopted. Unselected ones are dropped."""
     errors = []
     if confirmation.operation_id != draft.operation_id:
-        errors.append(field_error("operation_id", "與草稿的 operation_id 不一致"))
+        errors.append(field_error("operation_id", "与草稿的 operation_id 不一致"))
     if confirmation.project_id != draft.project_id:
-        errors.append(field_error("project_id", "與草稿所屬項目不一致"))
+        errors.append(field_error("project_id", "与草稿所属项目不一致"))
     if errors:
-        raise ValidationFailed("確認內容與草稿不一致", errors)
+        raise ValidationFailed("确认内容与草稿不一致", errors)
     require_project(draft.project_id)
 
     items = []
@@ -238,7 +238,7 @@ def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCa
         try:
             activity = draft.activity(choice.activity_id)
         except KeyError:
-            raise ValidationFailed("候選活動不存在", [field_error([*loc, "activity_id"], "不屬於此草稿")])
+            raise ValidationFailed("候选活动不存在", [field_error([*loc, "activity_id"], "不属于此草稿")])
 
         def pick(name, default):
             value = getattr(choice, name)
@@ -259,7 +259,7 @@ def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCa
             "note": choice.note,
         }
         if not fields["adopted_scope"]:
-            raise ValidationFailed("缺少採用範圍", [field_error([*loc, "adopted_scope"], "請填寫實際採用範圍")])
+            raise ValidationFailed("缺少采用范围", [field_error([*loc, "adopted_scope"], "请填写实际采用范围")])
         rule_ids = pick("matched_rule_ids", activity.matched_rule_ids)
         _check_mapping(fields["mapping_status"], rule_ids, fields["reason"], loc)
         known = {ref.rule_id: ref for ref in activity.rules}
@@ -300,10 +300,10 @@ def create_manual_record(data: ManualRecordInput, catalog: RuleCatalog) -> Usage
 def _lock_record(record_id, expected_version: Optional[int]) -> UsageRecord:
     record = repo.get_record(record_id, lock=True)
     if record is None:
-        raise NotFound("記錄不存在")
+        raise NotFound("记录不存在")
     if expected_version is not None and record.version != expected_version:
         raise VersionConflict(
-            "記錄已被修改，請重新載入後再操作。", current_version=record.version
+            "记录已被修改，请重新加载后再操作。", current_version=record.version
         )
     return record
 
@@ -331,8 +331,8 @@ def update_record(record_id, patch: RecordPatch, catalog: RuleCatalog) -> UsageR
 
         if "adoption_extent" in changed and changes["adoption_extent"] == "partial" \
                 and changes.get("adopted_scope") is None:
-            raise ValidationFailed("部分採用需要填寫範圍", [field_error(
-                "adopted_scope", "改為部分採用時請同時填寫實際採用範圍")])
+            raise ValidationFailed("部分采用需要填写范围", [field_error(
+                "adopted_scope", "改为部分采用时请同时填写实际采用范围")])
 
         new_rules = changes.get("matched_rule_ids") if "matched_rule_ids" in changed else current_rules
         status = changes.get("mapping_status") or record.mapping_status
@@ -379,7 +379,7 @@ def update_review_item(record_id, item_id, data: ReviewItemPatch) -> tuple[Usage
         record = _lock_record(record_id, data.expected_version)
         item = repo.get_review_item(record, item_id)
         if item is None:
-            raise NotFound("核查項不存在")
+            raise NotFound("核查项不存在")
         now = timezone.now()
         bump = False
         if data.text is not None and data.text != item.text:
@@ -406,7 +406,7 @@ def delete_review_item(record_id, item_id, expected_version: int) -> UsageRecord
         record = _lock_record(record_id, expected_version)
         item = repo.get_review_item(record, item_id)
         if item is None:
-            raise NotFound("核查項不存在")
+            raise NotFound("核查项不存在")
         item.delete()
         record.version += 1
         record.updated_at = timezone.now()
@@ -442,14 +442,14 @@ def list_records(project_id, **filters):
     require_project(project_id)
     status = filters.get("review_status")
     if status and status not in (*REVIEW_STATUSES, "unchecked"):
-        raise ValidationFailed("未知的核查狀態", [field_error("review_status", status)])
+        raise ValidationFailed("未知的核查状态", [field_error("review_status", status)])
     return list(repo.query_records(project_id, **filters))
 
 
 def get_record_detail(record_id) -> UsageRecord:
     record = repo.record_detail(record_id)
     if record is None:
-        raise NotFound("記錄不存在")
+        raise NotFound("记录不存在")
     return record
 
 
@@ -540,7 +540,7 @@ def export_project(project_id, fmt: str = "markdown") -> str:
             "records": [serialize_record(record) for record in records],
         }, ensure_ascii=False, indent=2)
     if fmt != "markdown":
-        raise ValidationFailed("不支援的導出格式", [field_error("format", fmt)])
+        raise ValidationFailed("不支持的导出格式", [field_error("format", fmt)])
     return _render_markdown(project, records, exported_at)
 
 
@@ -550,64 +550,64 @@ def _local(value: datetime) -> str:
 
 def _render_markdown(project: Project, records: list[UsageRecord], exported_at: datetime) -> str:
     lines = [
-        f"# {project.name}：AI 使用說明",
+        f"# {project.name}：AI 使用说明",
         "",
-        f"- 項目類型：{project.get_project_type_display()}",
-        f"- 導出時間：{_local(exported_at)}",
-        f"- 使用記錄：{len(records)} 筆",
+        f"- 项目类型：{project.get_project_type_display()}",
+        f"- 导出时间：{_local(exported_at)}",
+        f"- 使用记录：{len(records)} 条",
         "",
-        "本文件由 ScholarTrace 根據用戶確認採用的 AI 工作整理，提交前請自行審閱。",
+        "本文件由 ScholarTrace 根据用户确认采用的 AI 工作整理，提交前请自行审阅。",
         "",
-        "## 使用說明",
+        "## 使用说明",
         "",
     ]
     if not records:
-        lines += ["目前沒有已確認的使用記錄。", ""]
+        lines += ["目前没有已确认的使用记录。", ""]
     pending = []
     for number, record in enumerate(records, start=1):
         progress = review_progress(record)
         lines.append(f"### {number}. {WORK_TYPE_LABELS[record.work_type]}：{record.work_summary}")
         lines.append("")
         lines.append(
-            f"- 採用範圍：{record.adopted_scope}（{ADOPTION_EXTENT_LABELS[record.adoption_extent]}）"
+            f"- 采用范围：{record.adopted_scope}（{ADOPTION_EXTENT_LABELS[record.adoption_extent]}）"
         )
-        lines.append(f"- 發生時間：{_local(record.occurred_at)}")
+        lines.append(f"- 发生时间：{_local(record.occurred_at)}")
         tool = " / ".join(filter(None, [record.agent_name, record.model_name]))
         if tool:
             lines.append(f"- 使用工具：{tool}")
         if record.source == UsageRecord.Source.MANUAL:
-            lines.append("- 來源：手動補記")
+            lines.append("- 来源：手动补记")
         rules = list(record.rules.all())
         if rules:
-            lines.append("- 條款依據：")
+            lines.append("- 条款依据：")
             for rule in rules:
                 level = f"（{rule.usage_level}）" if rule.usage_level else ""
                 lines.append(f"  - {rule.rule_title}{level}，{rule.source_ref}")
         if record.mapping_status != UsageRecord.MappingStatus.MATCHED:
-            lines.append(f"- 條款狀態：{MAPPING_STATUS_LABELS[record.mapping_status]}，待補充")
+            lines.append(f"- 条款状态：{MAPPING_STATUS_LABELS[record.mapping_status]}，待补充")
         if record.reason:
-            lines.append(f"- 歸類理由：{record.reason}")
+            lines.append(f"- 归类理由：{record.reason}")
         if record.note:
-            lines.append(f"- 備註：{record.note}")
+            lines.append(f"- 备注：{record.note}")
         lines.append(
-            f"- 核查進度：已檢查 {progress['checked']}／{progress['total']} 項（{progress['label']}）"
+            f"- 核查进度：已检查 {progress['checked']}／{progress['total']} 项（{progress['label']}）"
         )
         for item in record.review_items.all():
             lines.append(f"  - [{'x' if item.checked else ' '}] {item.text}")
             if item.note:
-                lines.append(f"    - 核查備註：{item.note}")
+                lines.append(f"    - 核查备注：{item.note}")
             if not item.checked:
                 pending.append((number, record, item))
         lines.append("")
 
-    lines += ["## 待核查清單", ""]
+    lines += ["## 待核查清单", ""]
     unconfigured = [(n, r) for n, r in enumerate(records, start=1)
                     if review_progress(r)["status"] == "not_configured"]
     if not pending and not unconfigured:
-        lines.append("所有記錄的核查項均已勾選。")
+        lines.append("所有记录的核查项均已勾选。")
     for number, record, item in pending:
-        lines.append(f"- [ ] 第 {number} 筆（{record.work_summary}）：{item.text}")
+        lines.append(f"- [ ] 第 {number} 条（{record.work_summary}）：{item.text}")
     for number, record in unconfigured:
-        lines.append(f"- 第 {number} 筆（{record.work_summary}）尚未設定核查項")
+        lines.append(f"- 第 {number} 条（{record.work_summary}）尚未设置核查项")
     lines.append("")
     return "\n".join(lines)

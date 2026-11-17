@@ -58,7 +58,7 @@ def run_status(request):
 def _report_or_404(name: str) -> dict:
     report = evals.load_report(name)
     if report is None:
-        raise Http404("報告不存在")
+        raise Http404("报告不存在")
     return report
 
 
@@ -87,7 +87,7 @@ def result_page(request, name, case_id, run):
         raise Http404("case 不存在")
     result = evals.find_result(report, case_id, run)
     if result is None:
-        raise Http404("運行不存在")
+        raise Http404("运行不存在")
     checks = evals.sorted_checks(result)
     return render(request, "presentation/eval_run.html", {
         "name": name, "meta": report.get("meta", {}), "result": result,

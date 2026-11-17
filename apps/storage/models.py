@@ -36,9 +36,9 @@ class TimestampedModel(models.Model):
 
 class Project(TimestampedModel):
     class Type(models.TextChoices):
-        COURSEWORK = "coursework", "大作業"
-        PAPER = "paper", "論文"
-        THESIS = "thesis", "學位論文"
+        COURSEWORK = "coursework", "大作业"
+        PAPER = "paper", "论文"
+        THESIS = "thesis", "学位论文"
         OTHER = "other", "其他"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -65,27 +65,27 @@ class Project(TimestampedModel):
 class UsageRecord(TimestampedModel):
     class Source(models.TextChoices):
         AGENT = "agent", "Agent 接入"
-        MANUAL = "manual", "手動補記"
+        MANUAL = "manual", "手动补记"
 
     class WorkType(models.TextChoices):
-        LITERATURE_REVIEW = "literature_review", "文獻工作"
-        IDEA_DEVELOPMENT = "idea_development", "構思討論"
-        DATA_ANALYSIS = "data_analysis", "數據整理分析"
-        CODE_ASSISTANCE = "code_assistance", "程式碼輔助"
+        LITERATURE_REVIEW = "literature_review", "文献工作"
+        IDEA_DEVELOPMENT = "idea_development", "构思讨论"
+        DATA_ANALYSIS = "data_analysis", "数据整理分析"
+        CODE_ASSISTANCE = "code_assistance", "代码辅助"
         TEXT_DRAFTING = "text_drafting", "文字初稿"
-        TEXT_POLISHING = "text_polishing", "潤色"
-        TRANSLATION = "translation", "翻譯"
+        TEXT_POLISHING = "text_polishing", "润色"
+        TRANSLATION = "translation", "翻译"
         OTHER = "other", "其他"
-        UNCLASSIFIED = "unclassified", "待分類"
+        UNCLASSIFIED = "unclassified", "待分类"
 
     class MappingStatus(models.TextChoices):
-        MATCHED = "matched", "已匹配條款"
-        UNMATCHED = "unmatched", "未匹配條款"
-        NEEDS_CONTEXT = "needs_context", "需要背景或人工判斷"
+        MATCHED = "matched", "已匹配条款"
+        UNMATCHED = "unmatched", "未匹配条款"
+        NEEDS_CONTEXT = "needs_context", "需要背景或人工判断"
 
     class AdoptionExtent(models.TextChoices):
-        FULL = "full", "全部採用"
-        PARTIAL = "partial", "部分採用"
+        FULL = "full", "全部采用"
+        PARTIAL = "partial", "部分采用"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="records")

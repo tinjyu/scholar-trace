@@ -54,8 +54,8 @@ def llm_problem() -> Optional[str]:
     try:
         LLMConfig.from_env()
     except LLMNotConfigured as exc:
-        return (f"{exc}。請在啟動服務前 source ~/.config/scholar_trace/env.sh"
-                "（或設定這些環境變數）後重啟 runserver；也可以改用 mock。")
+        return (f"{exc}。请在启动服务前 source ~/.config/scholar_trace/env.sh"
+                "（或设置这些环境变量）后重启 runserver；也可以改用 mock。")
     return None
 
 
@@ -137,11 +137,11 @@ def start(cases: list[str], repeat: int, mock: bool, concurrency: int) -> dict:
     known = [c["id"] for c in evals.load_cases()]
     unknown = [c for c in cases if c not in known]
     if not cases or unknown:
-        raise EvalError(f"請選擇有效的測例{('：未知 ' + '、'.join(unknown)) if unknown else ''}")
+        raise EvalError(f"请选择有效的测例{('：未知 ' + '、'.join(unknown)) if unknown else ''}")
     if not 1 <= repeat <= MAX_REPEAT:
-        raise EvalError(f"重複次數須在 1–{MAX_REPEAT} 之間")
+        raise EvalError(f"重复次数须在 1–{MAX_REPEAT} 之间")
     if not 1 <= concurrency <= MAX_CONCURRENCY:
-        raise EvalError(f"並發數須在 1–{MAX_CONCURRENCY} 之間")
+        raise EvalError(f"并发数须在 1–{MAX_CONCURRENCY} 之间")
     if not mock:
         problem = llm_problem()
         if problem:
@@ -150,7 +150,7 @@ def start(cases: list[str], repeat: int, mock: bool, concurrency: int) -> dict:
 
     with _lock:
         if is_running():
-            raise EvalError("已有評測在執行，請等它完成後再發起。")
+            raise EvalError("已有评测在执行，请等它完成后再发起。")
         directory = state_dir()
         directory.mkdir(parents=True, exist_ok=True)
         job_id = uuid.uuid4().hex[:12]

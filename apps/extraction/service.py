@@ -1,7 +1,7 @@
 """Build DraftBatch objects and keep them in process memory until confirmed.
 
 Drafts live only in this Django process (PLAN.md: 候選記錄先保留在本次本地服務
-工作階段的記憶體中). Restarting the server discards unconfirmed drafts.
+会话的内存中). Restarting the server discards unconfirmed drafts.
 """
 
 from __future__ import annotations
@@ -104,13 +104,13 @@ def draft_summary(draft: DraftBatch) -> str:
     """Short text the Agent appends to its reply."""
     from apps.contracts import MAPPING_STATUS_LABELS, WORK_TYPE_LABELS
 
-    lines = [f"ScholarTrace 已分析 {len(draft.activities)} 項 AI 工作（尚未入庫，需您確認）："]
+    lines = [f"ScholarTrace 已分析 {len(draft.activities)} 项 AI 工作（尚未入库，需您确认）："]
     for number, activity in enumerate(draft.activities, start=1):
-        rules = "、".join(f"{r.title}（{r.source_ref}）" for r in activity.rules) or "無"
+        rules = "、".join(f"{r.title}（{r.source_ref}）" for r in activity.rules) or "无"
         lines.append(
             f"{number}. [{WORK_TYPE_LABELS[activity.work_type]}] {activity.work_summary}"
-            f" — {MAPPING_STATUS_LABELS[activity.mapping_status]}；條款：{rules}"
+            f" — {MAPPING_STATUS_LABELS[activity.mapping_status]}；条款：{rules}"
         )
         for question in activity.questions:
-            lines.append(f"   待確認：{question}")
+            lines.append(f"   待确认：{question}")
     return "\n".join(lines)
