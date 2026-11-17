@@ -119,7 +119,9 @@
   if (!box || box.dataset.running !== "true") return;
   var list = document.getElementById("eval-results");
   var shown = list ? list.querySelectorAll("li").length : 0;
-  var started = Date.parse((box.dataset.started || "").replace(" ", "T")) || Date.now();
+  // Elapsed seconds come from the server, so browser/server time zones do not matter.
+  var elapsed = parseInt(box.dataset.elapsed, 10);
+  var started = Date.now() - (elapsed >= 0 ? elapsed * 1000 : 0);
 
   function resultItem(r) {
     var li = document.createElement("li");
@@ -182,6 +184,7 @@
     var s = Math.floor((Date.now() - started) / 1000);
     setText("eval-elapsed", t("elapsed", { s: s }));
   }
+  tick();
   var timer = setInterval(tick, 1000);
   function poll() {
     fetch(box.dataset.status, { headers: { "Accept": "application/json" } })

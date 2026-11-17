@@ -1,61 +1,93 @@
 {% extends "presentation/base.html" %}
-{% block title %}評測進度{% endblock %}
+{% load static eval_panel %}
+{% block title %}评测进度{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block extra_css %}{% include "presentation/_eval_css.html" %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-evals' %}">评测</a><span aria-current="page">进度</span>{% endblock %}
 {% block content %}
-<p><a href="{% url 'ui-evals' %}">← 評測</a></p>
-<h1>評測進度</h1>
 {% if not job %}
-<p class="muted">還沒有從網頁發起過評測。</p>
+<div class="page-header"><div class="titles"><span class="eyebrow"><svg class="icon"><use href="#i-flask"/></svg> 评测进度</span><h1>评测进度</h1></div></div>
+<div class="card"><div class="empty">
+  <div class="empty-icon"><svg class="icon icon-xl"><use href="#i-clock"/></svg></div>
+  <h3>还没有从网页发起过评测。</h3>
+  <p>在评测页选择测例和模式后发起一次评测，这里会实时显示进度。</p>
+  <div class="row"><a class="btn btn-primary" href="{% url 'ui-evals' %}#new-run"><svg class="icon"><use href="#i-play"/></svg> 发起评测</a></div>
+</div></div>
 {% else %}
-<div id="eval-progress" data-status="{% url 'ui-eval-status' %}" data-report="{% url 'ui-eval-report' 'rollout_00000000_000000' %}">
-  <dl class="meta">
-    <dt>開始時間</dt><dd>{{ job.started_at }}</dd>
-    <dt>模式</dt><dd>{% if job.mock %}mock{% else %}真實模型{% endif %}；重複 {{ job.repeat }}；並發 {{ job.concurrency }}</dd>
-    <dt>測例</dt><dd>{{ job.cases|join:"、" }}</dd>
-    <dt>狀態</dt><dd id="eval-state">{% if job.running %}執行中{% elif job.report %}已完成{% else %}失敗{% endif %}</dd>
-    <dt>進度</dt><dd><strong id="eval-count">{{ job.done }}/{{ job.total }}</strong>，通過 <span id="eval-passed">{{ job.passed }}</span></dd>
-  </dl>
-  <p id="eval-report-link">{% if job.report %}<a href="{% url 'ui-eval-report' job.report %}">查看報告 →</a>{% endif %}</p>
-  <pre id="eval-log"{% if not job.log_tail %} hidden{% endif %}>{{ job.log_tail }}</pre>
-  <ul class="checks" id="eval-results">
-    {% for r in job.results %}<li class="check {% if r.passed %}ok{% else %}fail{% endif %}">{{ r.case_id }}#{{ r.run }} {% if r.passed %}PASS{% else %}FAIL{% endif %} ({{ r.seconds }}s)</li>{% endfor %}
-  </ul>
+{% progress_grid job as g %}
+<div id="eval-progress" data-running="{{ job.running|yesno:'true,false' }}" data-started="{{ job.started_at }}" data-elapsed="{{ g.elapsed }}"
+     data-status="{% url 'ui-eval-status' %}" data-report="{% url 'ui-eval-report' 'rollout_00000000_000000' %}">
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-flask"/></svg> 评测进度</span>
+    <h1>{{ job.started_at }} · {% if job.mock %}mock{% else %}真实模型{% endif %}</h1>
+    <div class="row subtle">
+      <span>{{ job.cases|length }} 个测例</span><span>·</span><span>重复 {{ job.repeat }} 次</span><span>·</span><span>并发 {{ job.concurrency }}</span>
+      {% if job.running %}<span>·</span><span class="tabular" id="eval-elapsed"></span>{% endif %}
+    </div>
+  </div>
+  <div class="page-actions" id="eval-report-link">
+    {% if job.report %}<a class="btn btn-primary" href="{% url 'ui-eval-report' job.report %}"><svg class="icon"><use href="#i-file-text"/></svg> 查看报告</a>
+    {% else %}<a class="btn btn-secondary" href="{% url 'ui-evals' %}"><svg class="icon"><use href="#i-chevron-right"/></svg> 返回评测</a>{% endif %}
+  </div>
 </div>
-<script>
-(function () {
-  var box = document.getElementById("eval-progress");
-  var startedRunning = {{ job.running|yesno:"true,false" }};
-  if (!startedRunning) return;
-  function render(job) {
-    document.getElementById("eval-count").textContent = job.done + "/" + job.total;
-    document.getElementById("eval-passed").textContent = job.passed;
-    var list = document.getElementById("eval-results");
-    list.innerHTML = "";
-    job.results.forEach(function (r) {
-      var li = document.createElement("li");
-      li.className = "check " + (r.passed ? "ok" : "fail");
-      li.textContent = r.case_id + "#" + r.run + " " + (r.passed ? "PASS" : "FAIL") + " (" + r.seconds + "s)";
-      list.appendChild(li);
-    });
-    var state = document.getElementById("eval-state");
-    if (job.running) { state.textContent = "執行中"; return true; }
-    if (job.report) {
-      state.textContent = "已完成，正在打開報告…";
-      window.location.href = box.dataset.report.replace("rollout_00000000_000000", job.report);
-    } else {
-      state.textContent = "失敗（沒有產生報告）";
-      var log = document.getElementById("eval-log");
-      log.textContent = job.log_tail; log.hidden = false;
-    }
-    return false;
-  }
-  function poll() {
-    fetch(box.dataset.status, { headers: { "Accept": "application/json" } })
-      .then(function (r) { return r.json(); })
-      .then(function (data) { if (data.job && render(data.job)) setTimeout(poll, 2000); })
-      .catch(function () { setTimeout(poll, 5000); });
-  }
-  setTimeout(poll, 1500);
-})();
-</script>
+
+<section class="card">
+  <div class="card-body">
+    <div class="progress-big">
+      <span class="num" id="eval-count">{{ job.done }}/{{ job.total }}</span>
+      <span class="subtle" id="eval-pct">{{ g.pct }}%</span>
+      <span style="margin-left:auto">
+        {% if job.running %}<span class="badge badge-info" id="eval-state"><span class="dot"></span> 执行中</span>
+        {% elif job.report %}<span class="badge badge-success" id="eval-state">已完成</span>
+        {% else %}<span class="badge badge-danger" id="eval-state">失败（没有产生报告）</span>{% endif %}
+      </span>
+    </div>
+    <div class="progress bigbar" id="eval-bar" data-status="{% if job.running %}running{% elif job.report %}completed{% else %}pending{% endif %}"><span class="progress-track"><span class="progress-fill" id="eval-fill" style="width:{{ g.width }}%"></span></span></div>
+    <div class="row subtle" style="margin-top: var(--sp-3); font-size: var(--fs-sm)">
+      <span><svg class="icon" style="color:var(--success)"><use href="#i-check-circle"/></svg> 通过 <strong class="tabular" id="eval-passed">{{ job.passed }}</strong></span>
+      <span><svg class="icon" style="color:var(--danger)"><use href="#i-x-circle"/></svg> 失败 <strong class="tabular" id="eval-failed">{{ g.failed }}</strong></span>
+      {% if job.running %}<span class="subtle">· 完成后自动打开报告</span>{% endif %}
+    </div>
+  </div>
+</section>
+
+<div id="eval-log-box" class="alert alert-danger" style="margin-top: var(--sp-5)"{% if job.running or job.report %} hidden{% endif %}>
+  <svg class="icon"><use href="#i-alert"/></svg>
+  <div style="min-width:0;flex:1"><div class="alert-title">评测进程结束但没有产生报告{% if job.exit_code is not None %}（退出码 {{ job.exit_code }}）{% endif %}</div>
+    <pre id="eval-log" style="margin-top: var(--sp-2)">{{ job.log_tail }}</pre></div>
+</div>
+
+<div class="grid-2" style="margin-top: var(--sp-5); align-items: start">
+  <section class="card">
+    <div class="card-header"><h2>已完成的运行</h2><span class="aside subtle">最新在上</span></div>
+    <ul class="checks results-feed" id="eval-results">
+      {% for r in g.results %}<li class="check {% if r.passed %}ok{% else %}fail{% endif %}"><span class="cell-pill {% if r.passed %}cell-pass{% else %}cell-fail{% endif %}">{% if r.passed %}PASS{% else %}FAIL{% endif %}</span><span class="mono result-name">{{ r.case_id }}#{{ r.run }} {% if r.passed %}PASS{% else %}FAIL{% endif %}</span><span class="subtle tabular result-sec">{{ r.seconds }}s</span></li>{% endfor %}
+    </ul>
+    <div class="empty" id="eval-results-empty"{% if g.results %} hidden{% endif %}><p>{% if job.running %}等待第一个运行完成…{% else %}没有完成的运行。{% endif %}</p></div>
+  </section>
+
+  <section class="card" style="overflow:hidden">
+    <div class="card-header"><h2>测例 × 次</h2><span class="aside legend"><span class="cell-pill cell-wait">…</span> 等待</span></div>
+    <div class="table-wrap" style="border:0; border-radius:0; box-shadow:none">
+    <table class="matrix eval-matrix">
+      <thead><tr><th class="col-id">测例</th><th>标题</th>{% for i in g.runs %}<th class="cell">#{{ i }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in g.rows %}
+      <tr><td class="case-id">{{ row.case_id }}</td><td class="case-title">{{ row.title }}</td>
+        {% for c in row.cells %}<td class="cell"><span data-cell="{{ row.case_id }}#{{ c.run }}" class="cell-pill {% if c.passed is None %}cell-wait{% elif c.passed %}cell-pass{% else %}cell-fail{% endif %}">{% if c.passed is None %}…{% elif c.passed %}PASS{% else %}FAIL{% endif %}</span></td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+</div>
+<div id="eval-i18n" hidden>
+  <span data-k="done_redirect">已完成，正在打开报告…</span>
+  <span data-k="failed">失败（没有产生报告）</span>
+  <span data-k="elapsed">已用时 {s}s</span>
+</div>
 {% endif %}
 {% endblock %}
+{% block extra_js %}<script src="{% static 'presentation/evals.js' %}"></script>{% endblock %}
