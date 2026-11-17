@@ -124,6 +124,9 @@ class _NewRecord:
     fields: dict
     rules: list[RuleRef]
     review_texts: list[str]
+    # False when occurred_at was defaulted to "now" rather than supplied, so a
+    # retry cannot be expected to reproduce it.
+    compare_time: bool = True
 
 
 def _resolve_rules(rule_ids, known: Mapping[str, RuleRef], catalog: RuleCatalog, loc) -> list[RuleRef]:
@@ -146,25 +149,37 @@ def _check_mapping(status, rule_ids, reason, loc) -> None:
         raise ValidationFailed("匹配狀態與條款不一致", [field_error(loc, str(exc))]) from exc
 
 
-def _fingerprint(project_id, operation_id, source, fields: dict, rule_ids, review_texts) -> dict:
-    keys = ["work_summary", "work_type", "mapping_status", "reason", "adopted_scope",
-            "adoption_extent", "note"]
-    return {
+_FINGERPRINT_FIELDS = ["work_summary", "work_type", "mapping_status", "reason", "adopted_scope",
+                       "adoption_extent", "agent_name", "model_name", "note"]
+
+
+def _aware(value: Optional[datetime]) -> Optional[datetime]:
+    """Interpret naive datetimes the way Django stores them (default zone)."""
+    if value is not None and timezone.is_naive(value):
+        return timezone.make_aware(value, timezone.get_default_timezone())
+    return value
+
+
+def _fingerprint(project_id, operation_id, source, fields: dict, rule_ids, review_texts,
+                 compare_time: bool = True) -> dict:
+    data = {
         "project_id": str(project_id),
         "operation_id": str(operation_id),
         "source": source,
-        **{key: fields[key] for key in keys},
+        **{key: fields[key] for key in _FINGERPRINT_FIELDS},
         "rule_ids": sorted(rule_ids),
         "review_texts": list(review_texts),
     }
+    if compare_time:
+        # Compared as instants, so the client's offset does not matter.
+        data["occurred_at"] = _aware(fields["occurred_at"])
+    return data
 
 
-def _existing_fingerprint(record: UsageRecord) -> dict:
-    fields = {key: getattr(record, key) for key in
-              ["work_summary", "work_type", "mapping_status", "reason", "adopted_scope",
-               "adoption_extent", "note"]}
+def _existing_fingerprint(record: UsageRecord, compare_time: bool = True) -> dict:
+    fields = {key: getattr(record, key) for key in [*_FINGERPRINT_FIELDS, "occurred_at"]}
     return _fingerprint(record.project_id, record.operation_id, record.source, fields,
-                        repo.rule_ids(record), repo.review_texts(record))
+                        repo.rule_ids(record), repo.review_texts(record), compare_time)
 
 
 def _save_new_records(items: list[_NewRecord], source: str) -> list[UsageRecord]:
@@ -180,8 +195,9 @@ def _save_new_records(items: list[_NewRecord], source: str) -> list[UsageRecord]
                     expected = _fingerprint(
                         item.fields["project_id"], item.fields["operation_id"], source,
                         item.fields, [r.rule_id for r in item.rules], item.review_texts,
+                        item.compare_time,
                     )
-                    if _existing_fingerprint(existing) != expected:
+                    if _existing_fingerprint(existing, item.compare_time) != expected:
                         raise DuplicateConflict(
                             "此記錄已存在且內容不同；請改用修改接口。", record_id=str(item.id)
                         )
@@ -237,7 +253,7 @@ def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCa
             "adoption_extent": choice.adoption_extent,
             "agent_name": draft.agent_name,
             "model_name": draft.model_name,
-            "occurred_at": draft.occurred_at,
+            "occurred_at": _aware(draft.occurred_at),
             "note": choice.note,
         }
         if not fields["adopted_scope"]:
@@ -266,11 +282,12 @@ def create_manual_record(data: ManualRecordInput, catalog: RuleCatalog) -> Usage
         "adoption_extent": data.adoption_extent,
         "agent_name": data.agent_name,
         "model_name": data.model_name,
-        "occurred_at": data.occurred_at or timezone.now(),
+        "occurred_at": _aware(data.occurred_at) or timezone.now(),
         "note": data.note,
     }
     return _save_new_records(
-        [_NewRecord(data.record_id, fields, rules, list(data.review_items))],
+        [_NewRecord(data.record_id, fields, rules, list(data.review_items),
+                    compare_time=data.occurred_at is not None)],
         UsageRecord.Source.MANUAL,
     )[0]
 
@@ -291,6 +308,8 @@ def _lock_record(record_id, expected_version: Optional[int]) -> UsageRecord:
 
 def update_record(record_id, patch: RecordPatch, catalog: RuleCatalog) -> UsageRecord:
     changes = patch.model_dump(exclude_unset=True, exclude={"expected_version"})
+    if changes.get("occurred_at") is not None:
+        changes["occurred_at"] = _aware(changes["occurred_at"])
     with transaction.atomic():
         record = _lock_record(record_id, patch.expected_version)
         now = timezone.now()

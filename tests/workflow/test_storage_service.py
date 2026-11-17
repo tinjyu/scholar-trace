@@ -172,6 +172,13 @@ class ConfirmationTests(ServiceTestCase):
         record = UsageRecord.objects.get()
         self.assertEqual(record.adoption_extent, "full")
 
+    def test_retry_of_draft_with_naive_time_returns_existing(self):
+        batch = draft(self.project.id, occurred_at=datetime(2026, 10, 1, 8, 0))
+        body = confirmation(batch, {"activity_id": batch.activities[1].id})
+        (first,) = service.confirm_draft(batch, body, CATALOG)
+        (again,) = service.confirm_draft(batch, body, CATALOG)
+        self.assertEqual(first.id, again.id)
+
     def test_later_confirmation_of_another_activity_keeps_existing(self):
         batch = draft(self.project.id)
         service.confirm_draft(batch, confirmation(batch, {"activity_id": batch.activities[1].id}), CATALOG)
@@ -208,6 +215,23 @@ class ManualRecordTests(ServiceTestCase):
         self.assertEqual(UsageRecord.objects.count(), 1)
         with self.assertRaises(service.DuplicateConflict):
             service.create_manual_record(data.model_copy(update={"adopted_scope": "全文"}), CATALOG)
+
+    def test_manual_retry_with_different_time_or_tool_conflicts(self):
+        data = self.manual(agent_name="Claude Code", model_name="model-a")
+        service.create_manual_record(data, CATALOG)
+        for update in [{"occurred_at": datetime(2026, 9, 1, 8, 0, tzinfo=dt_timezone.utc)},
+                       {"agent_name": "Codex"}, {"model_name": "model-b"}]:
+            with self.subTest(update=update), self.assertRaises(service.DuplicateConflict):
+                service.create_manual_record(data.model_copy(update=update), CATALOG)
+        # The same instant written with another offset is the same content.
+        hong_kong = dt_timezone(timedelta(hours=8))
+        same = data.model_copy(update={"occurred_at": datetime(2026, 10, 1, 16, 0, tzinfo=hong_kong)})
+        self.assertEqual(service.create_manual_record(same, CATALOG).id, data.record_id)
+
+    def test_manual_retry_without_time_does_not_compare_default_time(self):
+        data = self.manual(occurred_at=None)
+        first = service.create_manual_record(data, CATALOG)
+        self.assertEqual(service.create_manual_record(data, CATALOG).id, first.id)
 
     def test_manual_matched_rules_are_validated(self):
         with self.assertRaises(service.ValidationFailed):
