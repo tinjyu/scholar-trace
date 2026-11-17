@@ -89,7 +89,9 @@ def analysis_instructions(project, catalog: RuleCatalog) -> str:
 ## 條款匹配 mapping_status
 - matched：下方規則庫中有條款直接適用。matched_rule_ids 列出適用條款的 rule_id（可多個），reason 說明為何適用。
 - unmatched：規則庫沒有適用條款。matched_rule_ids 必須為空陣列，reason 說明未匹配的原因。不要為了填滿欄位而硬套條款。
-- needs_context：判斷所需的背景不足（例如不知道文字是否由用戶自己完成、成果是否用於考核、課程是否另有限制），先詢問用戶。在 questions 寫出具體問題；matched_rule_ids 可列出可能適用的候選條款。
+- needs_context：判斷所需的背景不足（例如不知道文字是否由用戶自己完成、成果是否用於考核、課程是否另有限制），先詢問用戶。在 questions 寫出具體問題（字串陣列），並在 reason 說明缺少哪些背景；matched_rule_ids 可列出可能適用的候選條款。
+
+matched_rule_ids 只列出描述「本次實際完成的這項工作」的條款。「如果 AI 越界做了某事才會適用」的假設性條款不要引用，需要提醒時寫進 review_items。
 
 只能引用下方列出的 rule_id，不得編造條款 ID、條款內容或原文位置。若課程額外要求與條款衝突或更嚴格，在 reason 與 review_items 中指出。
 
@@ -97,10 +99,17 @@ def analysis_instructions(project, catalog: RuleCatalog) -> str:
 {_rules_block(catalog, project.project_type)}
 
 ## 核查項 review_items
-為每項活動列出 1 至 4 項用戶在採用前應親自檢查的具體事項（例如核對引用是否真實、確認沒有改變原意、測試程式碼）。核查項只是待辦文字，不要標記為已完成。
+為每項活動列出 1 至 4 項用戶在採用前應親自檢查的具體事項，核查項只是待辦文字，不要標記為已完成。按工作類別至少涵蓋對應的關鍵風險：
+- 程式碼：讀懂並理解程式邏輯，實際運行測試。
+- 翻譯：對照原文核對關鍵術語、數字與原意。
+- 文獻：核對文獻與引用是否真實、觀點是否與原文一致。
+- 數據分析：自行判斷統計方法的選擇與前提，核對結果與解釋。
+- 潤色：確認沒有改變原意，術語前後一致。
+- 文字初稿或構思：AI 文字不得直接使用，需本人核實並自行改寫或決定。
+課程或項目額外要求有限制時，加入一項對照該要求的核查。
 
 ## 輸出格式
-只輸出一個 JSON 物件，不要輸出 Markdown 或其他文字。文字欄位使用與用戶請求相同的語言。格式如下：
+只輸出一個 JSON 物件，不要輸出 Markdown 或其他文字。文字欄位使用與用戶請求相同的語言和字形：請求用簡體中文就全部用簡體中文，用繁體中文就用繁體中文（本說明以繁體書寫，不代表輸出要用繁體）。格式如下：
 {json.dumps(OUTPUT_EXAMPLE, ensure_ascii=False, indent=2)}
 """
 
