@@ -23,7 +23,10 @@
     confirm_default: { hans: "确定执行此操作？", hant: "確定執行此操作？" },
     theme_light: { hans: "已切换到亮色", hant: "已切換到亮色" },
     theme_dark: { hans: "已切换到暗色", hant: "已切換到暗色" },
-    theme_system: { hans: "主题跟随系统", hant: "主題跟隨系統" }
+    theme_system: { hans: "主题跟随系统", hant: "主題跟隨系統" },
+    copied: { hans: "已复制到剪贴板", hant: "已複製到剪貼簿" },
+    copy_failed: { hans: "复制失败，请手动选中文字复制。", hant: "複製失敗，請手動選取文字複製。" },
+    review_done: { hans: "这条记录已核查完。", hant: "這條記錄已核查完。" }
   };
 
   function script() { return root.dataset.script === "hant" ? "hant" : "hans"; }
@@ -163,6 +166,43 @@
     if (hashed && hashed.tagName === "DETAILS") hashed.open = true;
   }
 
+  // Whole-row links: clicking anywhere on tr[data-href] opens it, unless the click hit a control
+  // or the user is selecting text. Ctrl/Cmd/middle click opens a new tab like a normal link.
+  document.querySelectorAll("tr[data-href]").forEach(function (row) {
+    function open(event) {
+      if (event.target.closest("a, button, input, select, textarea, label")) return;
+      if (String(window.getSelection())) return;
+      if (event.ctrlKey || event.metaKey || event.button === 1) window.open(row.dataset.href, "_blank");
+      else window.location.href = row.dataset.href;
+    }
+    row.addEventListener("click", open);
+    row.addEventListener("auxclick", function (event) { if (event.button === 1) open(event); });
+  });
+
+  // Copy buttons: [data-copy="#element-id"] copies that element's text.
+  document.querySelectorAll("[data-copy]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var source = document.querySelector(button.dataset.copy);
+      if (!source) return;
+      var text = source.value !== undefined ? source.value : source.textContent;
+      var done = function () { toast(t("copied"), { timeout: 2000 }); };
+      var fallback = function () {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(area);
+        if (ok) done(); else toast(t("copy_failed"), { type: "danger" });
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    });
+  });
+
   window.ST = { t: t, toast: toast, fetchJSON: fetchJSON, setTheme: setTheme, icon: icon };
 
   // --- Confirm dialogs and busy buttons ---------------------------------------
@@ -199,6 +239,9 @@
       var text = el.querySelector(".progress-text");
       if (text) text.textContent = progress.checked + " / " + progress.total;
     });
+    document.querySelectorAll("[data-when-done]").forEach(function (el) {
+      el.hidden = (progress.status === "completed") !== (el.dataset.whenDone === "yes");
+    });
     var summary = document.getElementById("review-progress");
     if (summary) summary.textContent = t("progress", progress);
     var label = document.getElementById("review-label");
@@ -232,7 +275,9 @@
           review.dataset.version = result.data.record.version;
           if (item) item.classList.toggle("is-checked", box.checked);
           setProgress(result.data.record.review_progress);
-          toast(t("progress", result.data.record.review_progress), { title: t("saved"), timeout: 2200 });
+          var progress = result.data.record.review_progress;
+          var message = progress.status === "completed" ? t("review_done") : t("progress", progress);
+          toast(message, { title: t("saved"), timeout: 2200 });
         })
         .catch(function () {
           box.disabled = false;

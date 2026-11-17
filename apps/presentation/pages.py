@@ -38,16 +38,19 @@ from . import common
 from .script_middleware import COOKIE_NAME, SCRIPTS
 
 FLASH = {
-    "project_created": "已新建项目。",
-    "confirmed": "已保存所选工作为正式使用记录。",
-    "confirmed_none": "未采用任何候选工作，没有创建记录。",
-    "manual_saved": "已补记使用记录。",
+    "project_created": "已新建项目。下一步：分析一次你给 AI 的请求。",
+    "confirmed": "已保存为使用记录。下一步：点开每条记录，逐项核查。",
+    "confirmed_none": "没有采用任何工作，未保存记录。",
+    "manual_saved": "已补记。下一步：逐项勾选下面的核查项。",
     "record_saved": "已保存修改。",
     "record_deleted": "已删除记录。",
     "item_added": "已新增核查项。",
     "item_saved": "已保存核查项。",
     "item_deleted": "已删除核查项。",
 }
+
+# Agent name the built-in analysis writes; shown to students as plain words.
+BUILTIN_AGENT = "scholar-trace-llm"
 
 PROJECT_TYPE_CHOICES = list(Project.Type.choices)
 WORK_TYPE_CHOICES = list(WORK_TYPE_LABELS.items())
@@ -100,6 +103,22 @@ def local_input(value: Optional[datetime]) -> str:
     return timezone.localtime(value).strftime("%Y-%m-%dT%H:%M") if value else ""
 
 
+def tool_label(agent_name: str) -> str:
+    return "ScholarTrace 分析" if agent_name == BUILTIN_AGENT else agent_name
+
+
+def review_summary(project_id, exclude=None) -> dict:
+    """Counts behind the project status strip and the export notice."""
+    records = list(repo.query_records(project_id))
+    open_rows = [r for r in records if storage.review_progress(r)["status"] != "completed"]
+    open_rows.sort(key=lambda r: (r.occurred_at, str(r.id)))
+    candidates = [r for r in open_rows if exclude is None or r.id != exclude]
+    return {
+        "total": len(records), "done": len(records) - len(open_rows), "open": len(open_rows),
+        "next": candidates[0] if candidates else None, "open_others": len(candidates),
+    }
+
+
 def get_project_or_404(project_id) -> Project:
     project = repo.get_project(project_id)
     if project is None:
@@ -131,6 +150,8 @@ def projects_page(request):
         except (ValidationError, ServiceError) as exc:
             errors = describe_errors(exc)
     projects = list(repo.projects_with_counts())
+    for project in projects:
+        project.open_count = review_summary(project.id)["open"] if project.record_count else 0
     return render(request, "presentation/projects.html",
                   base_context(request, projects=projects, errors=errors, form=form))
 
@@ -153,7 +174,23 @@ def project_page(request, project_id):
     return render(request, "presentation/project.html", base_context(
         request, project=project, rows=rows, filters=filters, errors=errors,
         pending_drafts=pending, review_filter_choices=REVIEW_FILTER_CHOICES,
-        work_type_labels=WORK_TYPE_LABELS,
+        work_type_labels=WORK_TYPE_LABELS, summary=review_summary(project.id),
+        filtered=any(filters.values()),
+    ))
+
+
+def export_page(request, project_id):
+    project = get_project_or_404(project_id)
+    try:
+        markdown = storage.export_project(project.id, "markdown")
+    except ServiceError as exc:
+        markdown, errors = "", describe_errors(exc)
+    else:
+        errors = []
+    return render(request, "presentation/export.html", base_context(
+        request, project=project, markdown=markdown, errors=errors,
+        summary=review_summary(project.id),
+        pending_drafts=extraction.store.for_project(project.id, status="pending"),
     ))
 
 
@@ -233,6 +270,7 @@ def draft_page(request, operation_id):
     saved = [r for r in (repo.get_record(rid) for rid in draft.confirmed_record_ids) if r]
     return render(request, "presentation/draft.html", base_context(
         request, project=project, draft=draft, forms=forms, errors=errors, saved=saved,
+        tool=tool_label(draft.agent_name),
         rule_options=common.rule_choices(project.project_type),
     ))
 
@@ -345,6 +383,7 @@ def record_page(request, record_id):
         work_type_label=WORK_TYPE_LABELS[record.work_type],
         mapping_label=MAPPING_STATUS_LABELS[record.mapping_status],
         extent_label=ADOPTION_EXTENT_LABELS[record.adoption_extent],
+        tool=tool_label(record.agent_name), summary=review_summary(record.project_id, exclude=record.id),
     ))
 
 

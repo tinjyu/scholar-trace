@@ -206,6 +206,31 @@ class PageTests(ViewTestCase):
         self.assertContains(page, "没有符合条件的记录")
         self.assertEqual(self.client.get(f"/ui/projects/{uuid.uuid4()}/").status_code, 404)
 
+    def test_project_page_shows_next_step(self):
+        page = self.client.get(f"/ui/projects/{self.project.id}/")
+        self.assertContains(page, "第一步：分析一次 AI 请求")
+        _, data = self.confirm_polishing()
+        page = self.client.get(f"/ui/projects/{self.project.id}/")
+        self.assertContains(page, "还有 1 条记录没核查完")
+        self.assertContains(page, f'data-href="/ui/records/{data["id"]}/"')
+        self.assertContains(self.client.get("/ui/projects/"), "1 条待核查")
+
+    def test_export_page(self):
+        url = f"/ui/projects/{self.project.id}/export/"
+        self.assertContains(self.client.get(url), "还没有使用记录")
+        _, data = self.confirm_polishing()
+        page = self.client.get(url)
+        self.assertContains(page, "还有 1 条记录没核查完")
+        self.assertContains(page, "AI 使用说明")
+        self.assertContains(page, "format=markdown&amp;download=1")
+        self.assertContains(page, "format=json&amp;download=1")
+        for item in data["review_items"]:
+            version = self.client.get(f"/records/{data['id']}").json()["record"]["version"]
+            self.send("patch", f"/records/{data['id']}/review-items/{item['id']}",
+                      {"expected_version": version, "checked": True})
+        self.assertContains(self.client.get(url), "条记录都已核查完")
+        self.assertEqual(self.client.get(f"/ui/projects/{uuid.uuid4()}/export/").status_code, 404)
+
     def test_confirm_panel_partial_adoption(self):
         draft = self.submit_draft()
         literature, polishing = (a["id"] for a in draft["activities"])

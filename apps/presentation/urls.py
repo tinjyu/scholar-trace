@@ -26,6 +26,7 @@ urlpatterns = [
     path("ui/projects/<uuid:project_id>/", pages.project_page, name="ui-project"),
     path("ui/projects/<uuid:project_id>/analyze/", pages.analyze_page, name="ui-analyze"),
     path("ui/projects/<uuid:project_id>/manual/", pages.manual_page, name="ui-manual"),
+    path("ui/projects/<uuid:project_id>/export/", pages.export_page, name="ui-export"),
     path("ui/drafts/<uuid:operation_id>/", pages.draft_page, name="ui-draft"),
     path("ui/records/<uuid:record_id>/", pages.record_page, name="ui-record"),
     # Evaluation panel (reports/ and tests/cases/, read-only).

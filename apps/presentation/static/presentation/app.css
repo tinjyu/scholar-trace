@@ -630,3 +630,39 @@ details.card > summary.card-header::before { margin-right: 0; }
 .mt-0 { margin-top: 0 !important; }
 .brand-mark svg { stroke-width: 2.25; }
 @media (hover: none) { .check-actions { opacity: 1; } }
+
+/* ---------- Usability additions ---------- */
+/* Developer links sit at the bottom of the sidebar, away from the student workflow. */
+.nav-dev { margin-top: auto; }
+.nav-dev + .sidebar-foot { margin-top: 0; }
+
+/* Whole-row links: tr[data-href] gets a pointer and the row's main <a> stays the keyboard target. */
+.table tbody tr[data-href] { cursor: pointer; }
+.table tbody tr[data-href]:hover .primary { color: var(--accent-text); }
+.table tbody tr[data-href]:focus-within { background: var(--surface-hover); }
+.row-go { width: 28px; color: var(--text-disabled); text-align: right; }
+.table tbody tr[data-href]:hover .row-go { color: var(--accent-text); }
+
+/* Four-step flow shown on the project list and project page. */
+.flow { list-style: none; margin: 0 0 var(--sp-6); padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); counter-reset: flow; }
+.flow li { position: relative; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-xs); }
+.flow li::before { counter-increment: flow; content: counter(flow); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-bottom: var(--sp-2);
+  border-radius: 50%; font-size: 11px; font-weight: var(--fw-semibold); background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-soft-2); }
+.flow strong { display: block; color: var(--text); }
+.flow span { display: block; margin-top: 2px; font-size: var(--fs-sm); color: var(--text-secondary); }
+.flow li.is-done::before { content: "✓"; background: var(--success); border-color: var(--success); color: #fff; }
+.flow li.is-current { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+@media (max-width: 860px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* "What to do next" strip. */
+.next-step { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); margin-top: var(--sp-4);
+  border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-xs); }
+.next-step .next-text { flex: 1; min-width: 0; }
+.next-step .next-text strong { display: block; color: var(--text); }
+.next-step .next-text span { font-size: var(--fs-sm); color: var(--text-secondary); }
+.next-step .next-count { font-size: var(--fs-2xl); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; color: var(--accent-text); min-width: 2.5ch; text-align: center; }
+.next-step.is-done .next-count { color: var(--success); }
+@media (max-width: 640px) { .next-step { flex-wrap: wrap; } }
+
+/* Export preview. */
+.export-text { margin: 0; padding: var(--sp-5); white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: var(--fs-sm); line-height: 1.75; color: var(--text); max-height: 70vh; overflow-y: auto; }

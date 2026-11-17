@@ -17,21 +17,23 @@
       <span class="brand-mark"><svg><use href="#i-logo"/></svg></span>
       <span class="brand-name">ScholarTrace<span class="brand-sub">学术 AI 使用记录与核查</span></span>
     </a>
-    <nav class="nav" aria-label="工作区">
-      <div class="nav-label">工作区</div>
-      <a class="nav-item" href="{% url 'ui-projects' %}"{% if url_name == 'ui-projects' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-folder"/></svg><span>项目</span></a>
-      <a class="nav-item" href="{% url 'ui-evals' %}"{% if url_name and 'ui-eval' in url_name %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-flask"/></svg><span>评测</span></a>
+    <nav class="nav" aria-label="项目">
+      <a class="nav-item" href="{% url 'ui-projects' %}"{% if url_name == 'ui-projects' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-folder"/></svg><span>我的项目</span></a>
     </nav>
     {% if project %}
     <nav class="nav" aria-label="当前项目">
       <div class="nav-label">当前项目</div>
       <div class="nav-project" title="{{ project.name }}">{{ project.name }}</div>
-      <a class="nav-item" href="{% url 'ui-project' project.id %}"{% if url_name == 'ui-project' or url_name == 'ui-record' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-list"/></svg><span>使用记录</span></a>
+      <a class="nav-item" href="{% url 'ui-project' project.id %}"{% if url_name == 'ui-project' or url_name == 'ui-record' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-list"/></svg><span>使用记录与核查</span></a>
       <a class="nav-item" href="{% url 'ui-analyze' project.id %}"{% if url_name == 'ui-analyze' or url_name == 'ui-draft' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-sparkles"/></svg><span>分析 AI 请求</span></a>
       <a class="nav-item" href="{% url 'ui-manual' project.id %}"{% if url_name == 'ui-manual' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-file-plus"/></svg><span>手动补记</span></a>
-      <a class="nav-item" href="{% url 'api-project-export' project.id %}?format=markdown"><svg class="icon"><use href="#i-download"/></svg><span>导出使用说明</span></a>
+      <a class="nav-item" href="{% url 'ui-export' project.id %}"{% if url_name == 'ui-export' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-download"/></svg><span>导出使用说明</span></a>
     </nav>
     {% endif %}
+    <nav class="nav nav-dev" aria-label="开发者">
+      <div class="nav-label">开发者</div>
+      <a class="nav-item" href="{% url 'ui-evals' %}"{% if url_name and 'ui-eval' in url_name %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-flask"/></svg><span>分析质量评测</span></a>
+    </nav>
     <div class="sidebar-foot">按清华 AI 使用指南归类<br>数据仅保存在本机</div>
   </aside>
 
@@ -78,7 +80,10 @@
   "confirm_default": "确定执行此操作？",
   "theme_light": "已切换到亮色",
   "theme_dark": "已切换到暗色",
-  "theme_system": "主题跟随系统"
+  "theme_system": "主题跟随系统",
+  "copied": "已复制到剪贴板",
+  "copy_failed": "复制失败，请手动选中文字复制。",
+  "review_done": "这条记录已核查完。"
 }</script>
 <script src="{% static 'presentation/app.js' %}"></script>
 {% block extra_js %}{% endblock %}

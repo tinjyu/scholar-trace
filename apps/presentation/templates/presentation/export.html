@@ -1,0 +1,48 @@
+{% extends "presentation/base.html" %}
+{% block title %}导出使用说明{% endblock %}
+{% block breadcrumbs %}<a class="hide-sm" href="{% url 'ui-projects' %}">项目</a><a href="{% url 'ui-project' project.id %}">{{ project.name }}</a><span aria-current="page">导出使用说明</span>{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="titles">
+    <span class="eyebrow"><svg class="icon"><use href="#i-download"/></svg> {{ project.name }}</span>
+    <h1>导出 AI 使用说明</h1>
+    <p class="page-desc">下面是根据你确认的使用记录生成的说明全文。提交前请通读一遍，可以复制后粘贴到作业末尾，或下载保存。</p>
+  </div>
+  <ol class="stepper" aria-label="流程">
+    <li class="step done"><span class="step-num"><svg class="icon"><use href="#i-check"/></svg></span>分析</li>
+    <li class="step done"><span class="step-num"><svg class="icon"><use href="#i-check"/></svg></span>确认采用</li>
+    <li class="step {% if summary.open %}current{% else %}done{% endif %}"><span class="step-num">{% if summary.open %}3{% else %}<svg class="icon"><use href="#i-check"/></svg>{% endif %}</span>逐项核查</li>
+    <li class="step{% if not summary.open %} current{% endif %}"><span class="step-num">4</span>导出说明</li>
+  </ol>
+</div>
+
+{% if not summary.total %}
+<div class="alert alert-warning"><svg class="icon"><use href="#i-alert"/></svg>
+  <div><div class="alert-title">还没有使用记录</div>现在导出只会得到一份空说明。先分析一次 AI 请求并确认，或手动补记。
+    <div class="row" style="margin-top: var(--sp-2)"><a class="btn btn-secondary btn-sm" href="{% url 'ui-analyze' project.id %}">分析 AI 请求</a></div></div></div>
+{% elif summary.open %}
+<div class="alert alert-warning"><svg class="icon"><use href="#i-alert"/></svg>
+  <div><div class="alert-title">还有 {{ summary.open }} 条记录没核查完</div>可以先导出，但说明里会把这些记录标为未完成，并在末尾列出待核查清单。建议核查完再提交。
+    <div class="row" style="margin-top: var(--sp-2)"><a class="btn btn-secondary btn-sm" href="{% url 'ui-record' summary.next.id %}">去核查 <svg class="icon"><use href="#i-chevron-right"/></svg></a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'ui-project' project.id %}?review_status=unchecked">查看全部待核查</a></div></div></div>
+{% else %}
+<div class="alert alert-success"><svg class="icon"><use href="#i-check-circle"/></svg>
+  <div><div class="alert-title">{{ summary.total }} 条记录都已核查完</div>说明可以直接使用。</div></div>
+{% endif %}
+{% if pending_drafts %}
+<div class="alert"><svg class="icon"><use href="#i-info"/></svg>
+  <div>有 {{ pending_drafts|length }} 次分析还没确认，它们不会出现在说明里。<a href="{% url 'ui-draft' pending_drafts.0.operation_id %}">去确认</a></div></div>
+{% endif %}
+
+<section class="card" style="margin-top: var(--sp-4)">
+  <div class="card-header">
+    <svg class="icon icon-lg"><use href="#i-file-text"/></svg><h2>说明全文</h2>
+    <div class="aside row">
+      <button class="btn btn-primary btn-sm" type="button" data-copy="#export-text"><svg class="icon"><use href="#i-file-text"/></svg> 复制全文</button>
+      <a class="btn btn-secondary btn-sm" href="{% url 'api-project-export' project.id %}?format=markdown&amp;download=1"><svg class="icon"><use href="#i-download"/></svg> 下载 Markdown</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'api-project-export' project.id %}?format=json&amp;download=1" title="结构化数据，供其他工具读取"><svg class="icon"><use href="#i-download"/></svg> 下载 JSON</a>
+    </div>
+  </div>
+  <pre class="export-text" id="export-text">{{ markdown }}</pre>
+</section>
+{% endblock %}
