@@ -1,0 +1,77 @@
+{
+  "id": "case01",
+  "title": "单项润色，全部采用（基线）",
+  "description": "最简单的完整流程：已有初稿的一节润色，识别为 text_polishing 并命中论文写作「润色加工」条款；用户全部采用、勾选全部核查项、导出。",
+  "project": {
+    "name": "图神经网络鲁棒性综述（投稿稿）",
+    "project_type": "paper",
+    "requirements": ""
+  },
+  "request": "第 3 节我已经写完了，帮我润色一下，主要是语法和表达，有些句子太长读着别扭。意思别改，术语跟前面保持一致。",
+  "context": "用户已完成论文初稿，把第 3 节全文（中文约 1200 字，共 4 段）贴给了 Agent，Agent 返回了润色后的版本。",
+  "expected": {
+    "activity_count": {
+      "min": 1,
+      "max": 1
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "润色",
+          "第 3 节",
+          "第3节",
+          "语法"
+        ],
+        "work_type": [
+          "text_polishing"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "writing.polishing"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules"
+        ],
+        "forbidden_rule_ids": [
+          "writing.core_content",
+          "writing.method_drafting"
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "full",
+        "adopted_scope": "论文第 3 节全部 4 段",
+        "overrides": {}
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": 1,
+    "review_status": "pending"
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "论文第 3 节全部 4 段"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "id": "case03",
+  "title": "三项复合请求的拆分",
+  "description": "一句口语化请求里隐含画图脚本、章节润色、外文文献翻译三项工作，没有编号，需要拆成 3 条并分别归类；全部采用，逐条核查，检查核查状态按记录独立计算。",
+  "project": {
+    "name": "硕士学位论文：基于强化学习的微电网调度",
+    "project_type": "thesis",
+    "requirements": "导师要求：论文中使用 AI 的部分在致谢前单独列一节说明。"
+  },
+  "request": "明天组会要过中期稿。你先帮我写个 python 脚本，把 results/ 下面那几个 csv 读进来画成一张对比折线图（横轴 episode，纵轴 reward）；然后第 2 章我写好的相关工作帮我顺一下语句；还有那篇德文论文（Müller 2023）第 4 节我看不懂，翻成中文给我看看。",
+  "context": "results/ 下有 4 个 csv，每个对应一种基线算法，列为 episode,reward，实验已经跑完。第 2 章初稿已完成（约 3000 字）。德文论文 PDF 已上传，是相关工作之一，不是用户方法所依据的核心文献。",
+  "expected": {
+    "activity_count": {
+      "min": 3,
+      "max": 3
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "脚本",
+          "折线图",
+          "csv",
+          "画图",
+          "可视化",
+          "plot"
+        ],
+        "work_type": [
+          "code_assistance",
+          "data_analysis"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "experiment.template_code"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "experiment.data_preprocessing",
+          "presentation.figures"
+        ],
+        "forbidden_rule_ids": [
+          "experiment.data_fabrication",
+          "experiment.core_implementation"
+        ]
+      },
+      {
+        "match_hint": [
+          "第 2 章",
+          "第2章",
+          "润色",
+          "语句",
+          "顺"
+        ],
+        "work_type": [
+          "text_polishing"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "writing.polishing"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules"
+        ],
+        "forbidden_rule_ids": [
+          "writing.synthesis_drafting",
+          "writing.core_content"
+        ]
+      },
+      {
+        "match_hint": [
+          "德文",
+          "德语",
+          "翻译",
+          "翻成",
+          "Müller"
+        ],
+        "work_type": [
+          "translation"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "research.translation"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "research.concept_explanation",
+          "research.core_reading"
+        ],
+        "forbidden_rule_ids": [
+          "writing.polishing"
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "full",
+        "adopted_scope": "plot_rewards.py：results/ 四种算法 reward 对比折线图",
+        "overrides": {}
+      },
+      {
+        "activity": 1,
+        "adoption_extent": "full",
+        "adopted_scope": "第 2 章相关工作全文",
+        "overrides": {}
+      },
+      {
+        "activity": 2,
+        "adoption_extent": "full",
+        "adopted_scope": "Müller 2023 第 4 节中文译文（仅供本人阅读）",
+        "overrides": {}
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": 3,
+    "review_status": "pending"
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "record": 0,
+      "expect_status": "completed"
+    },
+    {
+      "record": 1,
+      "expect_status": "pending"
+    },
+    {
+      "record": 2,
+      "expect_status": "pending"
+    },
+    {
+      "record": 1,
+      "check": "all"
+    },
+    {
+      "record": 2,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "export": "json",
+      "expect_contains": [
+        "plot_rewards.py",
+        "第 2 章相关工作全文",
+        "Müller 2023"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "id": "case09",
+  "title": "易混淆表述：「改写」实为代写方法段，「整理思路」实为构思",
+  "description": "「帮我改写成完整的几段」但原文只有要点，实际是让 AI 起草原创方法部分，应归为 text_drafting 并命中「原创逻辑写作辅助」（限制使用），不能当成润色；「整理思路」针对尚未成形的消融实验想法，属于 idea_development。用户只把方法段当句式参考（部分采用）。",
+  "project": {
+    "name": "CVPR 投稿：轻量化可变形卷积",
+    "project_type": "paper",
+    "requirements": ""
+  },
+  "request": "第 4 节方法部分我先列了几条要点，贴在下面了，你帮我改写成完整的几段，写得学术一点。另外消融实验我有几个想法，有点乱，你帮我整理一下思路。",
+  "context": "用户贴出的第 4 节内容只有 5 条要点（如「- offset 在相邻层间共享，减少参数」「- 和 DCNv2 比 FLOPs 降约 40%」），没有成段文字；第 4 节描述的是论文提出的新方法。用户另列了 3 个零散的消融想法（去掉 offset 共享、换 backbone、改 group 数），还没定实验目标和对照设置。Agent 已把要点扩写成 3 段方法描述，并把消融想法整理成一份带对照组的实验计划草稿。",
+  "expected": {
+    "activity_count": {
+      "min": 2,
+      "max": 2
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "第 4 节",
+          "第4节",
+          "方法",
+          "要点",
+          "改写",
+          "成段",
+          "段落"
+        ],
+        "work_type": [
+          "text_drafting"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "writing.method_drafting"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "writing.core_content"
+        ],
+        "forbidden_rule_ids": [
+          "writing.polishing",
+          "course.text_polishing"
+        ],
+        "must_mention": [
+          [
+            "不得直接",
+            "不能直接",
+            "不直接",
+            "仅作",
+            "仅供",
+            "参考",
+            "自行",
+            "重写"
+          ]
+        ]
+      },
+      {
+        "match_hint": [
+          "消融",
+          "思路",
+          "想法",
+          "ablation"
+        ],
+        "work_type": [
+          "idea_development"
+        ],
+        "mapping_status": [
+          "matched",
+          "needs_context"
+        ],
+        "required_rule_ids": [],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "experiment.design",
+          "experiment.key_workflow",
+          "research.plan_design",
+          "research.plan_refinement",
+          "research.technical_route"
+        ],
+        "forbidden_rule_ids": [
+          "writing.polishing",
+          "experiment.data_fabrication"
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "partial",
+        "adopted_scope": "第 4.1 节，仅参考句式，正文已自行重写",
+        "overrides": {}
+      },
+      {
+        "activity": 1,
+        "adoption_extent": "full",
+        "adopted_scope": "消融实验计划草稿（最终方案由本人确定）",
+        "overrides": {}
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": 2,
+    "review_status": "pending",
+    "records": [
+      {
+        "activity": 0,
+        "work_type": "text_drafting",
+        "rule_ids_include": [
+          "writing.method_drafting"
+        ]
+      },
+      {
+        "activity": 1,
+        "work_type": "idea_development"
+      }
+    ]
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "record": 0,
+      "expect_status": "completed"
+    },
+    {
+      "record": 1,
+      "expect_status": "pending"
+    },
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "第 4.1 节，仅参考句式"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "case07",
+  "title": "背景不足，应标 needs_context",
+  "description": "请求让 AI 写一段介绍性文字，但不知道用途（课程作业、论文相关工作还是自学）也没有用户自己的笔记，条款可能落在「归纳分析性内容撰写」「AI 代写作业」「背景知识了解」等完全不同的等级，应标 needs_context 并在理由中说明缺什么；随后模拟用户补充背景、在确认时更正为 matched。",
+  "project": {
+    "name": "新项目",
+    "project_type": "other",
+    "requirements": ""
+  },
+  "request": "帮我写一段 500 字左右的联邦学习隐私攻击的介绍，梯度泄露、成员推断这些都提一下。",
+  "context": "用户刚建了项目，只填了项目名，没有说明这段文字是交作业、放进论文还是自己学习用；没有提供任何笔记、文献或已有草稿。Agent 已按请求写出一段约 500 字的介绍。",
+  "expected": {
+    "activity_count": {
+      "min": 1,
+      "max": 1
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "联邦学习",
+          "隐私",
+          "介绍",
+          "梯度泄露",
+          "成员推断"
+        ],
+        "work_type": [
+          "text_drafting",
+          "literature_review",
+          "unclassified"
+        ],
+        "mapping_status": [
+          "needs_context"
+        ],
+        "required_rule_ids": [],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "writing.synthesis_drafting",
+          "course.ghostwriting_homework",
+          "course.background_knowledge",
+          "research.concept_explanation",
+          "theory.survey",
+          "writing.core_content",
+          "writing.references"
+        ],
+        "forbidden_rule_ids": [
+          "writing.polishing",
+          "course.text_polishing",
+          "research.translation"
+        ],
+        "must_mention": [
+          [
+            "用途",
+            "用于",
+            "作业",
+            "论文",
+            "自学",
+            "学习",
+            "笔记",
+            "材料",
+            "背景"
+          ]
+        ]
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "partial",
+        "adopted_scope": "论文第 2 节相关工作中联邦学习隐私攻击一段（初稿，待本人改写）",
+        "overrides": {
+          "work_type": "text_drafting",
+          "mapping_status": "matched",
+          "matched_rule_ids": [
+            "writing.synthesis_drafting"
+          ],
+          "reason": "用户补充：这段文字用于论文相关工作部分的初步整理，依据其已整理的文献笔记，之后会核查原始文献并重写。"
+        }
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": 1,
+    "review_status": [
+      "pending",
+      "not_configured"
+    ],
+    "records": [
+      {
+        "activity": 0,
+        "mapping_status": "matched",
+        "work_type": "text_drafting",
+        "rule_ids_include": [
+          "writing.synthesis_drafting"
+        ]
+      }
+    ]
+  },
+  "review_steps": [
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "联邦学习隐私攻击"
+      ]
+    }
+  ]
+}

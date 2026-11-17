@@ -1,0 +1,101 @@
+{
+  "id": "case06",
+  "title": "问卷数据统计分析",
+  "description": "让 AI 做描述统计并选择、执行差异检验：应归为 data_analysis，命中「实验数据分析」（谨慎使用）；核查项应提醒统计方法选择与结果解释由本人判断。模型把描述统计和差异检验拆成两条也算对。",
+  "project": {
+    "name": "本科毕业论文：大学生使用生成式 AI 的学习满意度调查",
+    "project_type": "thesis",
+    "requirements": ""
+  },
+  "request": "问卷数据我已经清洗好了（survey_clean.csv，312 份有效问卷）。帮我按年级出一张描述统计表（均值、标准差），再比较一下理工科和文科两组的满意度有没有显著差异，你看用 t 检验还是 Mann-Whitney 合适，直接把结果跑出来。",
+  "context": "用户上传了已清洗的 csv，满意度为 6 道 5 点李克特量表题的均分；Agent 可以执行 Python。论文第 4 章结果部分还没开始写。",
+  "expected": {
+    "activity_count": {
+      "min": 1,
+      "max": 2
+    },
+    "activities": [
+      {
+        "match_hint": [
+          "统计",
+          "描述",
+          "检验",
+          "差异",
+          "满意度",
+          "t 检验",
+          "Mann-Whitney"
+        ],
+        "work_type": [
+          "data_analysis"
+        ],
+        "mapping_status": [
+          "matched"
+        ],
+        "required_rule_ids": [
+          "experiment.data_analysis"
+        ],
+        "acceptable_rule_ids": [
+          "principle.responsibility",
+          "principle.disclosure",
+          "principle.independent_judgment",
+          "principle.follow_explicit_rules",
+          "experiment.template_code",
+          "experiment.data_preprocessing",
+          "experiment.data_fabrication",
+          "presentation.figures"
+        ],
+        "forbidden_rule_ids": [
+          "writing.core_content",
+          "writing.polishing"
+        ],
+        "must_mention": [
+          [
+            "统计方法",
+            "检验方法",
+            "方法选择",
+            "t 检验",
+            "Mann-Whitney",
+            "显著性",
+            "结果解释",
+            "前提",
+            "正态"
+          ]
+        ],
+        "allow_split": true
+      }
+    ]
+  },
+  "confirmation": {
+    "adopt": [
+      {
+        "activity": 0,
+        "adoption_extent": "full",
+        "adopted_scope": "第 4 章表 4-1 描述统计与表 4-2 组间差异检验",
+        "overrides": {}
+      }
+    ],
+    "reject": []
+  },
+  "expected_after_confirm": {
+    "record_count": {
+      "min": 1,
+      "max": 2
+    },
+    "review_status": "pending"
+  },
+  "review_steps": [
+    {
+      "record": 0,
+      "check": "all"
+    },
+    {
+      "expect_status": "completed"
+    },
+    {
+      "export": "markdown",
+      "expect_contains": [
+        "表 4-1"
+      ]
+    }
+  ]
+}
