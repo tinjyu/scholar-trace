@@ -1,0 +1,11 @@
+{% extends "presentation/base.html" %}
+{% block title %}分析 AI 請求{% endblock %}
+{% block content %}
+<h1>分析一次 AI 請求</h1>
+<p class="muted">由本機設定的 LLM 模擬宿主 Agent 分析這次請求；結果只是候選，需在下一步確認實際採用的部分。宿主 Agent 也可透過 <code>python -m apps.extraction.adapter submit</code> 直接提交分析。</p>
+<form method="post" class="form card">{% csrf_token %}
+  <label>用戶給 AI 的請求 <textarea name="request" rows="4" required placeholder="例如：整理所提供文獻的對比，並潤色已完成的論文第 2 節">{{ form.request|default:'' }}</textarea></label>
+  <label>工作背景 <textarea name="context" rows="4" placeholder="例如：第 2 節初稿由我本人完成；文獻共 5 篇">{{ form.context|default:'' }}</textarea></label>
+  <button type="submit" data-busy="分析中…">開始分析</button>
+</form>
+{% endblock %}

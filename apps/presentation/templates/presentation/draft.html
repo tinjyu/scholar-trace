@@ -1,0 +1,42 @@
+{% extends "presentation/base.html" %}
+{% block title %}確認本次分析{% endblock %}
+{% block content %}
+<h1>本次分析確認</h1>
+{% if draft.request_text %}<p class="quote">{{ draft.request_text }}</p>{% endif %}
+<p class="muted">規則版本 {{ draft.rule_version }}{% if draft.model_name %} · 模型 {{ draft.model_name }}{% endif %} · 只有勾選「採用」的工作會成為正式記錄；確認採用不代表已完成核查。</p>
+{% if saved %}
+<div class="flash">此分析已保存 {{ saved|length }} 筆記錄：{% for r in saved %}<a href="{% url 'ui-record' r.id %}">{{ r.work_summary }}</a>{% if not forloop.last %}、{% endif %}{% endfor %}。重複提交相同內容不會重複建立。</div>
+{% endif %}
+<form method="post" class="confirm-form">{% csrf_token %}
+{% for f in forms %}
+  <section class="card activity" data-activity="{{ f.key }}">
+    <label class="adopt"><input type="checkbox" name="adopt_{{ f.key }}" {% if f.adopt %}checked{% endif %}> 採用此項工作</label>
+    <div class="grid">
+      <label>工作內容 <input name="summary_{{ f.key }}" value="{{ f.work_summary }}" required></label>
+      <label>工作類別 <select name="work_type_{{ f.key }}">{% for value, label in work_type_choices %}
+        <option value="{{ value }}" {% if f.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>匹配狀態 <select name="mapping_{{ f.key }}">{% for value, label in mapping_choices %}
+        <option value="{{ value }}" {% if f.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    </div>
+    {% if f.activity.questions %}<div class="notice"><strong>需要補充背景：</strong><ul>{% for q in f.activity.questions %}<li>{{ q }}</li>{% endfor %}</ul></div>{% endif %}
+    <fieldset><legend>匹配條款</legend>
+      {% for ref in rule_options %}
+      <label class="rule"><input type="checkbox" name="rules_{{ f.key }}" value="{{ ref.rule_id }}" {% if ref.rule_id in f.rule_ids %}checked{% endif %}>
+        <strong>{{ ref.title }}</strong>{% if ref.usage_level %} <span class="badge">{{ ref.usage_level }}</span>{% endif %} <span class="muted">{{ ref.source_ref }} · {{ ref.rule_id }}</span>
+        <details><summary>條款原文</summary>{{ ref.text|linebreaksbr }}</details></label>
+      {% empty %}<p class="muted">規則庫沒有適用於此項目類型的條款。</p>{% endfor %}
+    </fieldset>
+    <label>歸類理由 <textarea name="reason_{{ f.key }}" rows="2">{{ f.reason }}</textarea></label>
+    <div class="grid">
+      <fieldset class="extent"><legend>採用程度</legend>{% for value, label in extent_choices %}
+        <label><input type="radio" name="extent_{{ f.key }}" value="{{ value }}" {% if f.extent == value %}checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
+      <label>實際採用範圍 <input name="scope_{{ f.key }}" value="{{ f.scope }}" data-suggested="{{ f.activity.suggested_scope }}" placeholder="例如：第 2 節前兩段">
+        <span class="muted">建議範圍：{{ f.activity.suggested_scope|default:"（未提供）" }}；部分採用時請填寫實際採用的部分。</span></label>
+    </div>
+    <label>核查項（每行一項，入庫後全部為未檢查） <textarea name="review_{{ f.key }}" rows="3">{{ f.review_text }}</textarea></label>
+    <label>備註 <input name="note_{{ f.key }}" value="{{ f.note }}" placeholder="更正理由或補充說明"></label>
+  </section>
+{% endfor %}
+  <button type="submit">確認入庫</button>
+</form>
+{% endblock %}

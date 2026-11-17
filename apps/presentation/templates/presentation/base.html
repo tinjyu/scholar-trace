@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ScholarTrace{% endblock %} · ScholarTrace</title>
+  <link rel="stylesheet" href="{% static 'presentation/app.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'ui-projects' %}">ScholarTrace</a>
+    <span class="tagline">學術 AI 使用記錄與人工核查</span>
+    <nav><a href="{% url 'ui-projects' %}">項目列表</a>{% if project %} · <a href="{% url 'ui-project' project.id %}">{{ project.name }}</a>{% endif %}</nav>
+  </header>
+  <main>
+    {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
+    {% if errors %}<div class="errors" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="{% static 'presentation/app.js' %}"></script>
+</body>
+</html>

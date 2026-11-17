@@ -1,0 +1,35 @@
+{% extends "presentation/base.html" %}
+{% block title %}手動補記{% endblock %}
+{% block content %}
+<h1>手動補記</h1>
+<p class="muted">補記已實際採用、但未經 Agent 接入的 AI 工作。發生時間可填原先使用 AI 的時間。</p>
+<form method="post" class="form card">{% csrf_token %}
+  <input type="hidden" name="record_id" value="{{ values.record_id }}">
+  <input type="hidden" name="operation_id" value="{{ values.operation_id }}">
+  <label>工作內容 <input name="work_summary" required value="{{ values.work_summary|default:'' }}" placeholder="AI 做了甚麼工作"></label>
+  <div class="grid">
+    <label>工作類別 <select name="work_type">{% for value, label in work_type_choices %}
+      <option value="{{ value }}" {% if values.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>匹配狀態 <select name="mapping_status">{% for value, label in mapping_choices %}
+      <option value="{{ value }}" {% if values.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>發生時間 <input type="datetime-local" name="occurred_at" value="{{ values.occurred_at }}"></label>
+  </div>
+  <fieldset><legend>匹配條款</legend>{% for ref in rule_options %}
+    <label class="rule"><input type="checkbox" name="rule_ids" value="{{ ref.rule_id }}" {% if ref.rule_id in values.rule_ids %}checked{% endif %}>
+      <strong>{{ ref.title }}</strong>{% if ref.usage_level %} <span class="badge">{{ ref.usage_level }}</span>{% endif %} <span class="muted">{{ ref.source_ref }}</span></label>
+    {% empty %}<p class="muted">規則庫沒有適用的條款。</p>{% endfor %}</fieldset>
+  <label>歸類理由（已匹配時必填） <textarea name="reason" rows="2">{{ values.reason|default:'' }}</textarea></label>
+  <div class="grid">
+    <label>實際採用範圍 <input name="adopted_scope" required value="{{ values.adopted_scope|default:'' }}"></label>
+    <fieldset class="extent"><legend>採用程度</legend>{% for value, label in extent_choices %}
+      <label><input type="radio" name="adoption_extent" value="{{ value }}" {% if values.adoption_extent == value %}checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
+  </div>
+  <div class="grid">
+    <label>工具 <input name="agent_name" value="{{ values.agent_name|default:'' }}" placeholder="例如 ChatGPT 網頁版"></label>
+    <label>模型 <input name="model_name" value="{{ values.model_name|default:'' }}"></label>
+  </div>
+  <label>核查項（每行一項） <textarea name="review_text" rows="3">{{ values.review_text|default:'' }}</textarea></label>
+  <label>備註 <input name="note" value="{{ values.note|default:'' }}"></label>
+  <button type="submit">確認補記</button>
+</form>
+{% endblock %}

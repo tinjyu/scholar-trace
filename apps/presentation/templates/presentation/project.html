@@ -1,0 +1,54 @@
+{% extends "presentation/base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<h1>{{ project.name }} <span class="badge">{{ project.get_project_type_display }}</span></h1>
+{% if project.description %}<p>{{ project.description }}</p>{% endif %}
+{% if project.requirements %}<p class="muted">課程要求：{{ project.requirements }}</p>{% endif %}
+<div class="actions">
+  <a class="button" href="{% url 'ui-analyze' project.id %}">分析一次 AI 請求</a>
+  <a class="button secondary" href="{% url 'ui-manual' project.id %}">手動補記</a>
+  <a class="button secondary" href="{% url 'api-project-export' project.id %}?format=markdown">預覽使用說明（Markdown）</a>
+  <a class="button secondary" href="{% url 'api-project-export' project.id %}?format=markdown&download=1">下載 Markdown</a>
+  <a class="button secondary" href="{% url 'api-project-export' project.id %}?format=json&download=1">下載 JSON</a>
+</div>
+
+{% if pending_drafts %}
+<section class="card notice">
+  <h2>待確認的分析</h2>
+  <ul>{% for d in pending_drafts %}
+    <li><a href="{% url 'ui-draft' d.operation_id %}">{{ d.created_at|date:"Y-m-d H:i" }} · {{ d.activities|length }} 項候選工作</a>
+      {% if d.request_text %}<span class="muted">— {{ d.request_text|truncatechars:60 }}</span>{% endif %}</li>{% endfor %}
+  </ul>
+  <p class="muted">候選工作只保存在本次服務的記憶體中，重啟服務後需重新提交。</p>
+</section>
+{% endif %}
+
+<h2>使用記錄</h2>
+<form method="get" class="filters">
+  <select name="work_type"><option value="">全部類別</option>{% for value, label in work_type_choices %}
+    <option value="{{ value }}" {% if filters.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="review_status"><option value="">全部核查狀態</option>{% for value, label in review_filter_choices %}
+    <option value="{{ value }}" {% if filters.review_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="mapping_status"><option value="">全部匹配狀態</option>{% for value, label in mapping_choices %}
+    <option value="{{ value }}" {% if filters.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <input name="q" placeholder="搜尋工作內容或範圍" value="{{ filters.search|default:'' }}">
+  <button type="submit">篩選</button>
+  <a href="{% url 'ui-project' project.id %}?review_status=unchecked">只看待核查</a>
+</form>
+{% if rows %}
+<table class="table">
+  <thead><tr><th>發生時間</th><th>類別</th><th>工作內容</th><th>採用範圍</th><th>條款</th><th>核查進度</th></tr></thead>
+  <tbody>{% for row in rows %}{% with r=row.record %}
+    <tr>
+      <td>{{ r.occurred_at|date:"Y-m-d H:i" }}{% if r.source == "manual" %}<br><span class="badge">手動補記</span>{% endif %}</td>
+      <td>{{ r.get_work_type_display }}</td>
+      <td><a href="{% url 'ui-record' r.id %}">{{ r.work_summary }}</a></td>
+      <td>{{ r.adopted_scope }}{% if r.adoption_extent == "partial" %} <span class="badge">部分</span>{% endif %}</td>
+      <td><span class="status status-{{ r.mapping_status }}">{{ r.get_mapping_status_display }}</span></td>
+      <td><span class="progress progress-{{ row.progress.status }}">已檢查 {{ row.progress.checked }}／{{ row.progress.total }} 項</span>
+          <br><span class="muted">{{ row.progress.label }}</span></td>
+    </tr>{% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">沒有符合條件的記錄。</p>{% endif %}
+{% endblock %}

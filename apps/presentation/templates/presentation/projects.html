@@ -1,0 +1,30 @@
+{% extends "presentation/base.html" %}
+{% block title %}項目列表{% endblock %}
+{% block content %}
+<h1>項目列表</h1>
+{% if projects %}
+<table class="table">
+  <thead><tr><th>名稱</th><th>類型</th><th>使用記錄</th><th>建立時間</th></tr></thead>
+  <tbody>
+  {% for p in projects %}
+    <tr><td><a href="{% url 'ui-project' p.id %}">{{ p.name }}</a></td><td>{{ p.get_project_type_display }}</td>
+        <td>{{ p.record_count }} 筆</td><td>{{ p.created_at|date:"Y-m-d H:i" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">尚未建立項目。</p>{% endif %}
+
+<section class="card">
+  <h2>新建項目</h2>
+  <form method="post" class="form">{% csrf_token %}
+    <label>項目名稱 <input name="name" required maxlength="200" value="{{ form.name|default:'' }}"></label>
+    <label>項目類型
+      <select name="project_type">{% for value, label in project_type_choices %}
+        <option value="{{ value }}" {% if form.project_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+    <label>項目說明 <textarea name="description" rows="2" placeholder="研究內容、背景">{{ form.description|default:'' }}</textarea></label>
+    <label>課程要求或額外限制 <textarea name="requirements" rows="3" placeholder="例如：本課程禁止使用 AI 撰寫結論">{{ form.requirements|default:'' }}</textarea></label>
+    <button type="submit">建立項目</button>
+  </form>
+</section>
+{% endblock %}

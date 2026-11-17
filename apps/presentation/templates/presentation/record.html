@@ -1,0 +1,84 @@
+{% extends "presentation/base.html" %}
+{% block title %}使用記錄{% endblock %}
+{% block content %}
+<h1>{{ record.work_summary }}</h1>
+<p><span class="badge">{{ work_type_label }}</span> <span class="status status-{{ record.mapping_status }}">{{ mapping_label }}</span>
+  {% if record.source == "manual" %}<span class="badge">手動補記</span>{% endif %} <span class="muted">版本 {{ record.version }}</span></p>
+<dl class="meta">
+  <dt>採用範圍</dt><dd>{{ record.adopted_scope }}（{{ extent_label }}）</dd>
+  <dt>發生時間</dt><dd>{{ record.occurred_at|date:"Y-m-d H:i" }}</dd>
+  <dt>確認時間</dt><dd>{{ record.confirmed_at|date:"Y-m-d H:i" }}</dd>
+  {% if record.agent_name or record.model_name %}<dt>工具</dt><dd>{{ record.agent_name }} {{ record.model_name }}</dd>{% endif %}
+  {% if record.reason %}<dt>歸類理由</dt><dd>{{ record.reason }}</dd>{% endif %}
+  {% if record.note %}<dt>備註</dt><dd>{{ record.note }}</dd>{% endif %}
+</dl>
+
+<section class="card">
+  <h2>條款依據</h2>
+  {% for rule in record.rules.all %}
+    <div class="rule-snapshot"><strong>{{ rule.rule_title }}</strong>{% if rule.usage_level %} <span class="badge">{{ rule.usage_level }}</span>{% endif %}
+      <span class="muted">{{ rule.source_ref }} · 規則版本 {{ rule.rule_version }}{% if rule.source_url %} · <a href="{{ rule.source_url }}" rel="noreferrer">原文</a>{% endif %}</span>
+      <blockquote>{{ rule.text_snapshot|linebreaksbr }}</blockquote></div>
+  {% empty %}<p class="muted">沒有引用條款{% if record.mapping_status != "matched" %}，待補充{% endif %}。</p>{% endfor %}
+</section>
+
+<section class="card" id="review" data-record="{{ record.id }}" data-version="{{ record.version }}">
+  <h2>人工核查 <span class="progress progress-{{ progress.status }}" id="review-progress">已檢查 {{ progress.checked }}／{{ progress.total }} 項</span>
+    <span class="muted" id="review-label">{{ progress.label }}</span></h2>
+  <p class="muted">勾選即保存。修改工作內容、類別、範圍或條款後，所有核查項會重設為未檢查。</p>
+  <ul class="checklist">
+  {% for item in record.review_items.all %}
+    <li>
+      <label><input type="checkbox" class="review-toggle" data-item="{{ item.id }}" {% if item.checked %}checked{% endif %}> <span>{{ item.text }}</span></label>
+      {% if item.checked_at %}<span class="muted checked-at">{{ item.checked_at|date:"Y-m-d H:i" }}</span>{% endif %}
+      <details><summary>編輯</summary>
+        <form method="post" class="inline">{% csrf_token %}
+          <input type="hidden" name="action" value="edit_item"><input type="hidden" name="item_id" value="{{ item.id }}">
+          <input type="hidden" name="expected_version" value="{{ record.version }}">
+          <input name="text" value="{{ item.text }}" required> <input name="note" value="{{ item.note }}" placeholder="備註">
+          <button type="submit">保存</button></form>
+        <form method="post" class="inline" data-confirm="確定刪除此核查項？">{% csrf_token %}
+          <input type="hidden" name="action" value="delete_item"><input type="hidden" name="item_id" value="{{ item.id }}">
+          <input type="hidden" name="expected_version" value="{{ record.version }}"><button type="submit" class="danger">刪除</button></form>
+      </details>
+      {% if item.note %}<div class="muted">備註：{{ item.note }}</div>{% endif %}
+    </li>
+  {% empty %}<li class="muted">尚未設定核查項。</li>{% endfor %}
+  </ul>
+  <form method="post" class="inline">{% csrf_token %}
+    <input type="hidden" name="action" value="add_item"><input type="hidden" name="expected_version" value="{{ record.version }}">
+    <input name="text" required placeholder="新增核查事項"> <button type="submit">新增</button></form>
+</section>
+
+<section class="card">
+  <details><summary><strong>修改記錄</strong></summary>
+  <form method="post" class="form">{% csrf_token %}
+    <input type="hidden" name="action" value="edit"><input type="hidden" name="expected_version" value="{{ record.version }}">
+    <label>工作內容 <input name="work_summary" value="{{ record.work_summary }}" required></label>
+    <div class="grid">
+      <label>工作類別 <select name="work_type">{% for value, label in work_type_choices %}
+        <option value="{{ value }}" {% if record.work_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>匹配狀態 <select name="mapping_status">{% for value, label in mapping_choices %}
+        <option value="{{ value }}" {% if record.mapping_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>發生時間 <input type="datetime-local" name="occurred_at" value="{{ occurred_input }}"></label>
+    </div>
+    <fieldset><legend>匹配條款</legend>
+      {% for rule in stale_rules %}<label class="rule"><input type="checkbox" name="rule_ids" value="{{ rule.rule_id }}" checked> {{ rule.rule_title }} <span class="muted">（舊版規則 {{ rule.rule_version }}）</span></label>{% endfor %}
+      {% for ref in rule_options %}<label class="rule"><input type="checkbox" name="rule_ids" value="{{ ref.rule_id }}" {% if ref.rule_id in current_rules %}checked{% endif %}>
+        <strong>{{ ref.title }}</strong>{% if ref.usage_level %} <span class="badge">{{ ref.usage_level }}</span>{% endif %} <span class="muted">{{ ref.source_ref }}</span></label>{% endfor %}
+    </fieldset>
+    <label>歸類理由 <textarea name="reason" rows="2">{{ record.reason }}</textarea></label>
+    <div class="grid">
+      <label>實際採用範圍 <input name="adopted_scope" value="{{ record.adopted_scope }}" required></label>
+      <fieldset class="extent"><legend>採用程度</legend>{% for value, label in extent_choices %}
+        <label><input type="radio" name="adoption_extent" value="{{ value }}" {% if record.adoption_extent == value %}checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
+    </div>
+    <label>備註 <input name="note" value="{{ record.note }}"></label>
+    <button type="submit">保存修改</button>
+  </form>
+  </details>
+  <form method="post" data-confirm="確定刪除這筆記錄？其條款引用與核查項會一併刪除。">{% csrf_token %}
+    <input type="hidden" name="action" value="delete"><input type="hidden" name="expected_version" value="{{ record.version }}">
+    <button type="submit" class="danger">刪除記錄</button></form>
+</section>
+{% endblock %}

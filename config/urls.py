@@ -1,2 +1,3 @@
-# HTTP interfaces will be added with the extraction and presentation modules.
-urlpatterns = []
+from django.urls import include, path
+
+urlpatterns = [path("", include("apps.presentation.urls"))]
