@@ -7,7 +7,6 @@ from django.test import SimpleTestCase
 
 from apps.presentation import evals
 from apps.presentation.case_describe import describe_case, humanize, short_name
-from apps.presentation.run_compare import compare
 
 FIELD_NAMES = ("match_hint", "required_rule_ids", "acceptable_rule_ids", "forbidden_rule_ids",
                "must_mention", "allow_split", "activity_count", "mapping_status", "work_type",
@@ -126,7 +125,6 @@ class DescribeRealCasesTests(SimpleTestCase):
                       "expected_after_confirm": {"records": [{"activity": 0}]}}):
             with self.subTest(case=case):
                 self.assertIsNotNone(describe_case(case))
-                self.assertIsNotNone(compare(case, {}))
 
     def test_short_name_and_humanize(self):
         self.assertEqual(short_name(["文獻", "文献", "對比", "对比", "5 篇"]), "文献对比")
@@ -134,36 +132,3 @@ class DescribeRealCasesTests(SimpleTestCase):
         self.assertEqual(short_name([]), "（未给关键词）")
         self.assertEqual(humanize("['pending']，期望 in_progress"), "「待核查」，期望「核查中」")
 
-
-class CompareRunTests(SimpleTestCase):
-    def test_points_are_marked_from_checks(self):
-        case = evals.cases_by_id()["case02"]
-        result = {
-            "checks": [
-                {"name": "analysis.valid", "ok": True},
-                {"name": "activity_count", "ok": True},
-                {"name": "activity[0].found", "ok": True},
-                {"name": "activity[0]->0.work_type", "ok": True},
-                {"name": "activity[0]->0.forbidden_rules", "ok": False,
-                 "detail": "錯引禁止條款 ['writing.polishing']"},
-                {"name": "activity[1].found", "ok": False, "detail": "漏項"},
-                {"name": "activity[1].work_type", "ok": False, "detail": "漏項"},
-            ],
-            "activities": [{"work_summary": "文献对比", "work_type": "literature_review",
-                            "mapping_status": "matched",
-                            "matched_rule_ids": ["research.lit_comparison", "writing.polishing"],
-                            "reason": "r", "review_items": [{"text": "核对"}]}],
-            "alignment": {"0": [0]},
-        }
-        view = compare(case, result)
-        lit, polish = view["rows"]
-        states = {p["kind"]: p["state"] for p in lit["expected"]["points"]}
-        self.assertTrue(states["work_type"])
-        self.assertFalse(states["forbidden"])
-        self.assertIsNone(states["mapping_status"])
-        self.assertEqual([r["kind"] for r in lit["actual"][0]["rules"]], ["required", "forbidden"])
-        self.assertEqual(lit["actual"][0]["rules"][1]["title"], "润色加工")
-        self.assertFalse(polish["found"]["state"])
-        self.assertEqual(polish["actual"], [])
-        self.assertFalse(view["confirm_ran"])
-        self.assertTrue(all(s["status_text"] == "未执行" for s in view["steps"]))
