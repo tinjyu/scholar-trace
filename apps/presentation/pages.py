@@ -6,7 +6,9 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_GET
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -32,6 +34,7 @@ from apps.storage.models import Project
 from apps.storage.service import NotFound, ServiceError
 
 from . import common
+from .script_middleware import COOKIE_NAME, SCRIPTS
 
 FLASH = {
     "project_created": "已新建项目。",
@@ -340,3 +343,20 @@ def record_page(request, record_id):
         mapping_label=MAPPING_STATUS_LABELS[record.mapping_status],
         extent_label=ADOPTION_EXTENT_LABELS[record.adoption_extent],
     ))
+
+
+@require_GET
+def switch_script(request):
+    """GET /ui/script?to=hans|hant&next=/ui/... : remember the script, then go back."""
+    script = request.GET.get("to")
+    if script not in SCRIPTS:
+        return HttpResponseBadRequest("to must be hans or hant")
+    target = None
+    for candidate in (request.GET.get("next"), request.META.get("HTTP_REFERER")):
+        if candidate and url_has_allowed_host_and_scheme(
+                candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            target = candidate
+            break
+    response = redirect(target or "/ui/")
+    response.set_cookie(COOKIE_NAME, script, max_age=365 * 24 * 3600, path="/", samesite="Lax")
+    return response

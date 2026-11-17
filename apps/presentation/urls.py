@@ -19,7 +19,9 @@ urlpatterns = [
     path("records/<uuid:record_id>/review-items/<uuid:item_id>", api.review_item_detail,
          name="api-review-item"),
     # HTML pages.
+    path("ui/script", pages.switch_script, name="ui-script"),
     path("", pages.home, name="ui-home"),
+    path("ui/", pages.home, name="ui-home-alias"),
     path("ui/projects/", pages.projects_page, name="ui-projects"),
     path("ui/projects/<uuid:project_id>/", pages.project_page, name="ui-project"),
     path("ui/projects/<uuid:project_id>/analyze/", pages.analyze_page, name="ui-analyze"),

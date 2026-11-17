@@ -1,5 +1,5 @@
 // ScholarTrace front-end helpers. Public API on window.ST:
-//   ST.t(key, vars)            UI string from #st-i18n (converted with the page script)
+//   ST.t(key, vars)            UI string in the current script (html[data-script]); see DICT
 //   ST.toast(message, opts)    opts: {type: success|danger|warning|info, title, timeout}
 //   ST.fetchJSON(url, opts)    opts: {method, body}; resolves {ok, status, data}
 //   ST.setTheme(light|dark|system)
@@ -11,8 +11,25 @@
   var strings = {};
   try { strings = JSON.parse(document.getElementById("st-i18n").textContent); } catch (e) { strings = {}; }
 
+  // Strings the script inserts at runtime. <script> contents are not converted by the
+  // server, so each string carries both scripts; falls back to #st-i18n, then the key.
+  var DICT = {
+    close: { hans: "关闭", hant: "關閉" },
+    saved: { hans: "已保存", hant: "已儲存" },
+    save_failed: { hans: "保存失败", hant: "儲存失敗" },
+    progress: { hans: "已检查 {checked}／{total} 项", hant: "已檢查 {checked}／{total} 項" },
+    conflict: { hans: "记录已被其他操作修改，即将重新加载页面。", hant: "記錄已被其他操作修改，即將重新載入頁面。" },
+    offline: { hans: "无法连接本机服务，勾选未保存。", hant: "無法連線本機服務，勾選未儲存。" },
+    confirm_default: { hans: "确定执行此操作？", hant: "確定執行此操作？" },
+    theme_light: { hans: "已切换到亮色", hant: "已切換到亮色" },
+    theme_dark: { hans: "已切换到暗色", hant: "已切換到暗色" },
+    theme_system: { hans: "主题跟随系统", hant: "主題跟隨系統" }
+  };
+
+  function script() { return root.dataset.script === "hant" ? "hant" : "hans"; }
+
   function t(key, vars) {
-    var text = strings[key] || key;
+    var text = (DICT[key] && DICT[key][script()]) || strings[key] || key;
     Object.keys(vars || {}).forEach(function (name) { text = text.split("{" + name + "}").join(vars[name]); });
     return text;
   }
