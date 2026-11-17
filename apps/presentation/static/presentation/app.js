@@ -1,14 +1,182 @@
-// ScholarTrace page helpers: save review checks immediately, confirm deletes.
+// ScholarTrace front-end helpers. Public API on window.ST:
+//   ST.t(key, vars)            UI string from #st-i18n (converted with the page script)
+//   ST.toast(message, opts)    opts: {type: success|danger|warning|info, title, timeout}
+//   ST.fetchJSON(url, opts)    opts: {method, body}; resolves {ok, status, data}
+//   ST.setTheme(light|dark|system)
+// Page behaviours below are driven by data attributes and stable class names.
 (function () {
   "use strict";
 
+  var root = document.documentElement;
+  var strings = {};
+  try { strings = JSON.parse(document.getElementById("st-i18n").textContent); } catch (e) { strings = {}; }
+
+  function t(key, vars) {
+    var text = strings[key] || key;
+    Object.keys(vars || {}).forEach(function (name) { text = text.split("{" + name + "}").join(vars[name]); });
+    return text;
+  }
+
+  function icon(name) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "icon");
+    var use = document.createElementNS(ns, "use");
+    use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  // --- Toasts ---------------------------------------------------------------
+  var ICONS = { success: "check-circle", danger: "x-circle", warning: "alert", info: "info" };
+
+  function dismiss(el) {
+    if (!el || el.classList.contains("leaving")) return;
+    el.classList.add("leaving");
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 220);
+  }
+
+  function wireToast(el, timeout) {
+    var close = el.querySelector(".close");
+    if (close) close.addEventListener("click", function () { dismiss(el); });
+    if (timeout) setTimeout(function () { dismiss(el); }, timeout);
+  }
+
+  function toast(message, opts) {
+    opts = opts || {};
+    var type = opts.type || "success";
+    var region = document.getElementById("toasts");
+    if (!region) return null;
+    var el = document.createElement("div");
+    el.className = "toast toast-" + type;
+    el.setAttribute("role", type === "danger" ? "alert" : "status");
+    el.appendChild(icon(ICONS[type] || "info"));
+    var body = document.createElement("div");
+    if (opts.title) {
+      var strong = document.createElement("strong");
+      strong.textContent = opts.title;
+      body.appendChild(strong);
+      var sub = document.createElement("div");
+      sub.className = "subtle";
+      sub.textContent = message;
+      body.appendChild(sub);
+    } else {
+      body.textContent = message;
+    }
+    el.appendChild(body);
+    var close = document.createElement("button");
+    close.type = "button";
+    close.className = "close";
+    close.setAttribute("aria-label", t("close"));
+    close.appendChild(icon("x"));
+    el.appendChild(close);
+    region.appendChild(el);
+    wireToast(el, opts.timeout === undefined ? 4000 : opts.timeout);
+    return el;
+  }
+
+  document.querySelectorAll(".toast[data-autohide]").forEach(function (el) { wireToast(el, 5000); });
+
+  // --- fetch wrapper -------------------------------------------------------
+  function cookie(name) {
+    var match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
+  function fetchJSON(url, opts) {
+    opts = opts || {};
+    var headers = { "Accept": "application/json" };
+    var init = { method: opts.method || "GET", headers: headers, credentials: "same-origin" };
+    if (opts.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(opts.body);
+    }
+    if (init.method !== "GET") headers["X-CSRFToken"] = cookie("csrftoken");
+    return fetch(url, init).then(function (response) {
+      return response.text().then(function (text) {
+        var data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
+        return { ok: response.ok, status: response.status, data: data };
+      });
+    });
+  }
+
+  // --- Theme ---------------------------------------------------------------
+  function syncThemeButtons() {
+    document.querySelectorAll("[data-theme-set]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.themeSet === root.dataset.theme));
+    });
+  }
+
+  function setTheme(theme) {
+    root.dataset.theme = theme;
+    document.cookie = "st_theme=" + theme + "; path=/; max-age=31536000; samesite=lax";
+    syncThemeButtons();
+  }
+
+  document.querySelectorAll("[data-theme-set]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setTheme(button.dataset.themeSet);
+      toast(t("theme_" + button.dataset.themeSet), { type: "info", timeout: 1600 });
+    });
+  });
+  syncThemeButtons();
+
+  // --- Mobile navigation ---------------------------------------------------
+  var app = document.getElementById("app");
+  var navToggle = document.querySelector("[data-nav-toggle]");
+  if (navToggle && app) {
+    navToggle.addEventListener("click", function () { app.classList.toggle("nav-open"); });
+    app.addEventListener("click", function (event) {
+      if (app.classList.contains("nav-open") && !event.target.closest(".sidebar, [data-nav-toggle]")) {
+        app.classList.remove("nav-open");
+      }
+    });
+  }
+
+  window.ST = { t: t, toast: toast, fetchJSON: fetchJSON, setTheme: setTheme, icon: icon };
+
+  // --- Confirm dialogs and busy buttons ---------------------------------------
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!window.confirm(form.dataset.confirm || t("confirm_default"))) event.preventDefault();
+    });
+  });
+
+  document.querySelectorAll("button[data-busy]").forEach(function (button) {
+    if (!button.form) return;
+    button.form.addEventListener("submit", function (event) {
+      if (event.defaultPrevented) return;
+      setTimeout(function () {
+        button.disabled = true;
+        button.classList.add("is-loading");
+        var label = button.querySelector("[data-label]") || button;
+        label.textContent = button.dataset.busy;
+      }, 0);
+    });
+  });
+
+  // --- Review checklist: save each check immediately -------------------------
   function setProgress(progress) {
-    var el = document.getElementById("review-progress");
-    if (!el) return;
-    el.textContent = "已檢查 " + progress.checked + "／" + progress.total + " 項";
-    el.className = "progress progress-" + progress.status;
+    document.querySelectorAll("[data-review-progress]").forEach(function (el) {
+      el.dataset.status = progress.status;
+      var pct = progress.total ? Math.round(progress.checked * 100 / progress.total) : 0;
+      var fill = el.querySelector(".progress-fill");
+      if (fill) fill.style.width = pct + "%";
+      if (el.classList.contains("ring")) {
+        el.style.setProperty("--p", pct);
+        el.dataset.label = progress.checked + "/" + progress.total;
+      }
+      var text = el.querySelector(".progress-text");
+      if (text) text.textContent = progress.checked + " / " + progress.total;
+    });
+    var summary = document.getElementById("review-progress");
+    if (summary) summary.textContent = t("progress", progress);
     var label = document.getElementById("review-label");
-    if (label) label.textContent = progress.label;
+    if (label) {
+      label.textContent = progress.label;
+      label.className = label.className.replace(/review-\w+/, "review-" + progress.status);
+    }
   }
 
   var review = document.getElementById("review");
@@ -16,58 +184,67 @@
     review.addEventListener("change", function (event) {
       var box = event.target;
       if (!box.classList.contains("review-toggle")) return;
+      var item = box.closest(".check-item");
       var url = "/records/" + review.dataset.record + "/review-items/" + box.dataset.item;
       box.disabled = true;
-      fetch(url, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ expected_version: Number(review.dataset.version), checked: box.checked })
-      }).then(function (response) {
-        return response.json().then(function (data) { return { ok: response.ok, status: response.status, data: data }; });
-      }).then(function (result) {
-        box.disabled = false;
-        if (!result.ok) {
+      fetchJSON(url, { method: "PATCH", body: { expected_version: Number(review.dataset.version), checked: box.checked } })
+        .then(function (result) {
+          box.disabled = false;
+          if (!result.ok) {
+            box.checked = !box.checked;
+            if (result.status === 409) {
+              toast(t("conflict"), { type: "warning", timeout: 0 });
+              setTimeout(function () { window.location.reload(); }, 1500);
+            } else {
+              toast(result.data.message || t("save_failed"), { type: "danger", title: t("save_failed") });
+            }
+            return;
+          }
+          review.dataset.version = result.data.record.version;
+          if (item) item.classList.toggle("is-checked", box.checked);
+          setProgress(result.data.record.review_progress);
+          toast(t("progress", result.data.record.review_progress), { title: t("saved"), timeout: 2200 });
+        })
+        .catch(function () {
+          box.disabled = false;
           box.checked = !box.checked;
-          alert(result.status === 409 ? "記錄已被修改，頁面將重新載入。" : (result.data.message || "保存失敗"));
-          if (result.status === 409) window.location.reload();
-          return;
-        }
-        review.dataset.version = result.data.record.version;
-        setProgress(result.data.record.review_progress);
-      }).catch(function () {
-        box.disabled = false;
-        box.checked = !box.checked;
-        alert("無法連接本機服務，勾選未保存。");
-      });
+          toast(t("offline"), { type: "danger" });
+        });
+    });
+    review.addEventListener("click", function (event) {
+      var toggle = event.target.closest("[data-edit-toggle]");
+      if (!toggle) return;
+      var item = toggle.closest(".check-item");
+      if (!item) return;
+      item.classList.toggle("editing");
+      var input = item.querySelector(".check-edit input[name=text]");
+      if (item.classList.contains("editing") && input) input.focus();
     });
   }
 
-  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
-    form.addEventListener("submit", function (event) {
-      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-    });
-  });
-
-  document.querySelectorAll("button[data-busy]").forEach(function (button) {
-    button.form.addEventListener("submit", function () {
-      setTimeout(function () { button.disabled = true; button.textContent = button.dataset.busy; }, 0);
-    });
-  });
-
-  // Dim activities the user does not adopt; clear the suggested scope on partial.
+  // --- Confirmation panel: dim activities that are not adopted ---------------
   document.querySelectorAll(".activity").forEach(function (card) {
     var adopt = card.querySelector(".adopt input");
+    if (!adopt) return;
     var sync = function () { card.classList.toggle("skipped", !adopt.checked); };
-    adopt.addEventListener("change", sync);
+    adopt.addEventListener("change", function () { sync(); updateSubmitSummary(); });
     sync();
+    // Switching to partial adoption clears the suggested scope so the user types the real one.
     card.querySelectorAll(".extent input").forEach(function (radio) {
       radio.addEventListener("change", function () {
         var scope = card.querySelector("input[data-suggested]");
-        if (radio.value === "partial" && radio.checked && scope.value === scope.dataset.suggested) {
+        if (scope && radio.value === "partial" && radio.checked && scope.value === scope.dataset.suggested) {
           scope.value = "";
           scope.focus();
         }
       });
     });
   });
+
+  function updateSubmitSummary() {
+    var count = document.querySelector("[data-adopted-count]");
+    if (!count) return;
+    count.textContent = document.querySelectorAll(".activity .adopt input:checked").length;
+  }
+  updateSubmitSummary();
 })();
