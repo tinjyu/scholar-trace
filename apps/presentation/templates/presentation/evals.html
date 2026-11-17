@@ -1,0 +1,29 @@
+{% extends "presentation/base.html" %}
+{% block title %}評測{% endblock %}
+{% block content %}
+<h1>評測</h1>
+<p class="actions"><a class="button secondary" href="{% url 'ui-eval-cases' %}">查看 10 個測例</a></p>
+{% block run_form %}{% endblock %}
+
+<h2>歷史報告</h2>
+{% if reports %}
+<table class="table">
+  <thead><tr><th>時間</th><th>模式</th><th>模型</th><th>重複</th><th>通過</th><th>通過矩陣（case × 次）</th></tr></thead>
+  <tbody>
+  {% for r in reports %}
+    {% if r.broken %}
+    <tr><td colspan="6">{{ r.name }} <span class="muted">（無法讀取）</span></td></tr>
+    {% else %}
+    <tr>
+      <td><a href="{% url 'ui-eval-report' r.name %}">{{ r.started_at|default:r.name }}</a></td>
+      <td>{% if r.mock %}<span class="badge">mock</span>{% else %}<span class="badge">真實模型</span>{% endif %}</td>
+      <td>{{ r.model }}</td><td>{{ r.repeat }}</td>
+      <td><strong>{{ r.passed }}/{{ r.runs }}</strong></td>
+      <td>{% include "presentation/eval_matrix.html" with m=r.matrix name=r.name compact=True %}</td>
+    </tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">reports/ 下還沒有報告。</p>{% endif %}
+{% endblock %}

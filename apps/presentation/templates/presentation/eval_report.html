@@ -1,0 +1,35 @@
+{% extends "presentation/base.html" %}
+{% block title %}評測報告 {{ meta.started_at }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'ui-evals' %}">← 評測</a></p>
+<h1>評測報告 {{ meta.started_at }}</h1>
+<dl class="meta">
+  <dt>模式</dt><dd>{% if meta.mock %}mock（固定輸出）{% else %}真實模型{% endif %}</dd>
+  <dt>模型</dt><dd>{{ meta.model|default:"-" }}</dd>
+  <dt>資料庫</dt><dd>{{ meta.db }}</dd>
+  <dt>重複 / 並發</dt><dd>{{ meta.repeat }} / {{ meta.concurrency }}</dd>
+  <dt>報告文件</dt><dd>reports/{{ name }}.json</dd>
+</dl>
+
+<section class="card">
+  <h2>匯總指標</h2>
+  <table class="table"><tbody>
+  {% for label, value in metrics %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+
+<section class="card">
+  <h2>通過矩陣</h2>
+  {% include "presentation/eval_matrix.html" with m=row.matrix name=name compact=False %}
+</section>
+
+<h2>每次運行</h2>
+{% for r in runs %}
+<details class="eval-run {% if r.passed %}pass{% else %}fail{% endif %}"{% if not r.passed %} open{% endif %}>
+  <summary><strong>{{ r.case_id }}#{{ r.run }}</strong> {% if r.passed %}<span class="verdict pass">PASS</span>{% else %}<span class="verdict fail">FAIL</span>{% endif %}
+    {{ r.title }} <span class="muted">{{ r.check_count }} 項檢查 · {{ r.seconds }}s</span></summary>
+  {% if r.failures %}<ul class="checks">{% for c in r.failures %}<li class="check fail">✗ <code>{{ c.name }}</code>：{{ c.detail }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="{% url 'ui-eval-run' name r.case_id r.run %}">查看測例、模型輸出、入庫記錄、全部檢查與導出 →</a></p>
+</details>
+{% endfor %}
+{% endblock %}

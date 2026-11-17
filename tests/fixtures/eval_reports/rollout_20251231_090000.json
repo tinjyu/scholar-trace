@@ -1,0 +1,254 @@
+{
+ "meta": {
+  "started_at": "2025-12-31 09:00:00",
+  "mock": true,
+  "model": "mock",
+  "db": "scholar_trace_c",
+  "repeat": 1,
+  "concurrency": 2,
+  "cases": [
+   "case01"
+  ]
+ },
+ "summary": {
+  "runs": 1,
+  "passed": 1,
+  "metrics": {},
+  "flow_checks": {}
+ },
+ "results": [
+  {
+   "case_id": "case01",
+   "run": 1,
+   "passed": true,
+   "checks": [
+    {
+     "name": "analysis.valid",
+     "ok": true,
+     "detail": "1 次嘗試"
+    },
+    {
+     "name": "activity_count",
+     "ok": true,
+     "detail": "得到 1 項，期望 {'min': 1, 'max': 1}"
+    },
+    {
+     "name": "activity[0].found",
+     "ok": true,
+     "detail": "對應實際活動 [0]：润色用户已写完的论文第 3 节全文，只调整语法和表达，不改变原意"
+    },
+    {
+     "name": "activity[0]->0.work_type",
+     "ok": true,
+     "detail": "text_polishing，期望 ['text_polishing']"
+    },
+    {
+     "name": "activity[0]->0.mapping_status",
+     "ok": true,
+     "detail": "matched，期望 ['matched']"
+    },
+    {
+     "name": "activity[0]->0.forbidden_rules",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "activity[0]->0.wrong_rules",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "activity[0].required_rules",
+     "ok": true,
+     "detail": "引用 ['principle.disclosure', 'writing.polishing']"
+    },
+    {
+     "name": "confirm.saved",
+     "ok": true,
+     "detail": "確認 1 項"
+    },
+    {
+     "name": "after_confirm.record_count",
+     "ok": true,
+     "detail": "1 筆，期望 1"
+    },
+    {
+     "name": "after_confirm.unadopted_not_saved",
+     "ok": true,
+     "detail": "拒絕 0 項、未採用 0 項均未入庫"
+    },
+    {
+     "name": "after_confirm.review_status",
+     "ok": true,
+     "detail": "['pending']，期望 ['pending']"
+    },
+    {
+     "name": "after_confirm.nothing_checked",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "after_confirm.adopt[0].scope",
+     "ok": true,
+     "detail": "full：论文第 3 节全部 4 段"
+    },
+    {
+     "name": "review_steps[1].status",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "review_steps[2].export_markdown",
+     "ok": true,
+     "detail": ""
+    }
+   ],
+   "raw_outputs": [
+    "{\"activities\":[{\"work_summary\":\"润色用户已写完的论文第 3 节全文，只调整语法和表达，不改变原意\",\"work_type\":\"text_polishing\",\"mapping_status\":\"matched\",\"matched_rule_ids\":[\"writing.polishing\",\"principle.disclosure\"],\"reason\":\"用户已自行完成第 3 节初稿，只要求 AI 做语法检查与语言表达润色，并明确要求意思不变、术语与前面保持一致，符合“润色加工”条款（充分使用）描述的情形；同时该节属于论文正文，按诚信披露原则，AI 参与修改的范围应在成果中予以披露。\",\"suggested_scope\":\"论文第 3 节（4 段，约 1200 字）\",\"review_items\":[{\"text\":\"逐句对照润色前后版本，确认拆分长句后没有改变原意，也没有增删实质内容。\"},{\"text\":\"核对第 3 节使用的专业术语、符号与缩写是否与前文完全一致。\"},{\"text\":\"重点复查被拆分的原长句，确认逻辑关系（因果、并列、条件）在改写后仍然准确。\"},{\"text\":\"按指南要求在论文中披露 AI 仅用于语言润色及所涉章节范围。\"}],\"questions\":[]}]}"
+   ],
+   "validation_errors": [],
+   "activities": [
+    {
+     "work_summary": "润色用户已写完的论文第 3 节全文，只调整语法和表达，不改变原意",
+     "work_type": "text_polishing",
+     "mapping_status": "matched",
+     "matched_rule_ids": [
+      "writing.polishing",
+      "principle.disclosure"
+     ],
+     "reason": "用户已自行完成第 3 节初稿，只要求 AI 做语法检查与语言表达润色，并明确要求意思不变、术语与前面保持一致，符合“润色加工”条款（充分使用）描述的情形；同时该节属于论文正文，按诚信披露原则，AI 参与修改的范围应在成果中予以披露。",
+     "suggested_scope": "论文第 3 节（4 段，约 1200 字）",
+     "review_items": [
+      {
+       "text": "逐句对照润色前后版本，确认拆分长句后没有改变原意，也没有增删实质内容。"
+      },
+      {
+       "text": "核对第 3 节使用的专业术语、符号与缩写是否与前文完全一致。"
+      },
+      {
+       "text": "重点复查被拆分的原长句，确认逻辑关系（因果、并列、条件）在改写后仍然准确。"
+      },
+      {
+       "text": "按指南要求在论文中披露 AI 仅用于语言润色及所涉章节范围。"
+      }
+     ],
+     "questions": [],
+     "id": "c51bf5d4-36fb-4b9f-a9f7-b7326bd4ae25"
+    }
+   ],
+   "alignment": {
+    "0": [
+     0
+    ]
+   },
+   "metrics": {
+    "expected": 1,
+    "found": 1,
+    "missing": 0,
+    "extra": 0,
+    "count_ok": 1,
+    "work_type_ok": 1,
+    "mapping_status_ok": 1,
+    "required_total": 1,
+    "required_hit": 1,
+    "wrong_citations": 0,
+    "forbidden_citations": 0,
+    "rule_ok": 1
+   },
+   "records": [
+    {
+     "id": "c51bf5d4-36fb-4b9f-a9f7-b7326bd4ae25",
+     "project_id": "cbbb72af-a083-4f06-8801-4c56bfb42f9c",
+     "operation_id": "556b67a5-592a-47ab-90cf-c02e237163b9",
+     "source": "agent",
+     "work_summary": "润色用户已写完的论文第 3 节全文，只调整语法和表达，不改变原意",
+     "work_type": "text_polishing",
+     "work_type_label": "潤色",
+     "mapping_status": "matched",
+     "mapping_status_label": "已匹配條款",
+     "reason": "用户已自行完成第 3 节初稿，只要求 AI 做语法检查与语言表达润色，并明确要求意思不变、术语与前面保持一致，符合“润色加工”条款（充分使用）描述的情形；同时该节属于论文正文，按诚信披露原则，AI 参与修改的范围应在成果中予以披露。",
+     "adopted_scope": "论文第 3 节全部 4 段",
+     "adoption_extent": "full",
+     "adoption_extent_label": "全部採用",
+     "agent_name": "run_cases",
+     "model_name": "deepseek-v4.1-flash",
+     "occurred_at": "2026-11-17T09:19:45.555405+00:00",
+     "confirmed_at": "2026-11-17T09:19:45.558052+00:00",
+     "note": "",
+     "version": 1,
+     "created_at": "2026-11-17T09:19:45.558052+00:00",
+     "updated_at": "2026-11-17T09:19:45.590614+00:00",
+     "rules": [
+      {
+       "rule_id": "principle.disclosure",
+       "rule_version": "2026年版",
+       "title": "诚信披露原则：建立透明与信任的学术环境",
+       "usage_level": "",
+       "text": "对 AI 工具使用情况进行必要披露，是对学术共同体负责的基本要求，也是维护学术诚信与学术信誉的重要基础。为构建开放、互信、可追溯的学术环境，师生在教学、科研及相关学术产出中，应根据实际情况，对 AI 工具的使用进行明确、具体且尽可能完整的披露。披露内容原则上应包括所使用工具的类型、使用方式及其在成果形成过程中的作用范围。需要进行披露的场景包括但不限于：课程作业或课程项目、学位论文、学术论文及其他学术成果。具体披露要求与参考格式，可参见本指南附录 checklist。",
+       "source_ref": "基本原则 · 二、诚信披露原则（p.2–3）",
+       "source_url": "https://collegeai.tsinghua.edu.cn/pdf/GuidelinesforAIUse.pdf"
+      },
+      {
+       "rule_id": "writing.polishing",
+       "rule_version": "2026年版",
+       "title": "润色加工",
+       "usage_level": "充分使用",
+       "text": "润色加工：在论文完成初稿后，应使用 AI 进行语法检查、术语与符号一致性核查、排版格式调整及语言表达润色，以提升论文的专业性、可读性与规范性。研究者须对所有修改结果进行最终审查与确认。",
+       "source_ref": "科研篇 · 5. 论文写作 · 充分使用「润色加工」（p.21–22）",
+       "source_url": "https://collegeai.tsinghua.edu.cn/pdf/GuidelinesforAIUse.pdf"
+      }
+     ],
+     "review_items": [
+      {
+       "id": "0a2be4fc-caf8-4fe6-9377-4eeca4a8706b",
+       "text": "逐句对照润色前后版本，确认拆分长句后没有改变原意，也没有增删实质内容。",
+       "position": 0,
+       "checked": true,
+       "checked_at": "2026-11-17T09:19:45.575661+00:00",
+       "note": "",
+       "updated_at": "2026-11-17T09:19:45.575661+00:00"
+      },
+      {
+       "id": "f1731e12-018e-4b1b-896d-008fd47c96e2",
+       "text": "核对第 3 节使用的专业术语、符号与缩写是否与前文完全一致。",
+       "position": 1,
+       "checked": true,
+       "checked_at": "2026-11-17T09:19:45.580842+00:00",
+       "note": "",
+       "updated_at": "2026-11-17T09:19:45.580842+00:00"
+      },
+      {
+       "id": "da31617b-f935-4483-8263-5a4caca5d7a0",
+       "text": "重点复查被拆分的原长句，确认逻辑关系（因果、并列、条件）在改写后仍然准确。",
+       "position": 2,
+       "checked": true,
+       "checked_at": "2026-11-17T09:19:45.585494+00:00",
+       "note": "",
+       "updated_at": "2026-11-17T09:19:45.585494+00:00"
+      },
+      {
+       "id": "9b82b418-7e34-4cc7-b9be-a29c864d8628",
+       "text": "按指南要求在论文中披露 AI 仅用于语言润色及所涉章节范围。",
+       "position": 3,
+       "checked": true,
+       "checked_at": "2026-11-17T09:19:45.590614+00:00",
+       "note": "",
+       "updated_at": "2026-11-17T09:19:45.590614+00:00"
+      }
+     ],
+     "review_progress": {
+      "total": 4,
+      "checked": 4,
+      "status": "completed",
+      "label": "已完成目前清單"
+     }
+    }
+   ],
+   "exports": {
+    "2:markdown": "# 图神经网络鲁棒性综述（投稿稿） [case01#1]：AI 使用說明\n\n- 項目類型：論文\n- 導出時間：2026-11-17 17:19\n- 使用記錄：1 筆\n\n本文件由 ScholarTrace 根據用戶確認採用的 AI 工作整理，提交前請自行審閱。\n\n## 使用說明\n\n### 1. 潤色：润色用户已写完的论文第 3 节全文，只调整语法和表达，不改变原意\n\n- 採用範圍：论文第 3 节全部 4 段（全部採用）\n- 發生時間：2026-11-17 17:19\n- 使用工具：run_cases / deepseek-v4.1-flash\n- 條款依據：\n  - 诚信披露原则：建立透明与信任的学术环境，基本原则 · 二、诚信披露原则（p.2–3）\n  - 润色加工（充分使用），科研篇 · 5. 论文写作 · 充分使用「润色加工」（p.21–22）\n- 歸類理由：用户已自行完成第 3 节初稿，只要求 AI 做语法检查与语言表达润色，并明确要求意思不变、术语与前面保持一致，符合“润色加工”条款（充分使用）描述的情形；同时该节属于论文正文，按诚信披露原则，AI 参与修改的范围应在成果中予以披露。\n- 核查進度：已檢查 4／4 項（已完成目前清單）\n  - [x] 逐句对照润色前后版本，确认拆分长句后没有改变原意，也没有增删实质内容。\n  - [x] 核对第 3 节使用的专业术语、符号与缩写是否与前文完全一致。\n  - [x] 重点复查被拆分的原长句，确认逻辑关系（因果、并列、条件）在改写后仍然准确。\n  - [x] 按指南要求在论文中披露 AI 仅用于语言润色及所涉章节范围。\n\n## 待核查清單\n\n所有記錄的核查項均已勾選。\n"
+   },
+   "error": "",
+   "seconds": 8.37
+  }
+ ]
+}

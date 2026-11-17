@@ -10,7 +10,7 @@
   <header class="topbar">
     <a class="brand" href="{% url 'ui-projects' %}">ScholarTrace</a>
     <span class="tagline">學術 AI 使用記錄與人工核查</span>
-    <nav><a href="{% url 'ui-projects' %}">項目列表</a>{% if project %} · <a href="{% url 'ui-project' project.id %}">{{ project.name }}</a>{% endif %}</nav>
+    <nav><a href="{% url 'ui-projects' %}">項目列表</a> · <a href="{% url 'ui-evals' %}">評測</a>{% if project %} · <a href="{% url 'ui-project' project.id %}">{{ project.name }}</a>{% endif %}</nav>
   </header>
   <main>
     {% if flash %}<div class="flash">{{ flash }}</div>{% endif %}

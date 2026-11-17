@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api, pages
+from . import api, eval_pages, pages
 
 urlpatterns = [
     # JSON interface (PLAN.md「本地接口草案」plus helpers for the adapter and demos).
@@ -26,4 +26,10 @@ urlpatterns = [
     path("ui/projects/<uuid:project_id>/manual/", pages.manual_page, name="ui-manual"),
     path("ui/drafts/<uuid:operation_id>/", pages.draft_page, name="ui-draft"),
     path("ui/records/<uuid:record_id>/", pages.record_page, name="ui-record"),
+    # Evaluation panel (reports/ and tests/cases/, read-only).
+    path("ui/evals/", eval_pages.evals_page, name="ui-evals"),
+    path("ui/evals/cases/", eval_pages.cases_page, name="ui-eval-cases"),
+    path("ui/evals/reports/<str:name>/", eval_pages.report_page, name="ui-eval-report"),
+    path("ui/evals/reports/<str:name>/<str:case_id>/<int:run>/", eval_pages.run_page,
+         name="ui-eval-run"),
 ]

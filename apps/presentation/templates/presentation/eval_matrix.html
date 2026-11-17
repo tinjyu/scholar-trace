@@ -1,0 +1,13 @@
+<table class="matrix{% if compact %} compact{% endif %}">
+  {% if not compact %}<thead><tr><th>case</th>{% for i in m.runs %}<th>#{{ i }}</th>{% endfor %}<th>通過</th></tr></thead>{% endif %}
+  <tbody>
+  {% for row in m.rows %}
+    <tr><th title="{{ row.case_id }}">{{ row.case_id }}{% if not compact and case_titles %} <span class="muted">{% for k, v in case_titles.items %}{% if k == row.case_id %}{{ v }}{% endif %}{% endfor %}</span>{% endif %}</th>
+    {% for c in row.cells %}
+      {% if c.passed is None %}<td class="cell none">-</td>
+      {% else %}<td class="cell {% if c.passed %}pass{% else %}fail{% endif %}"><a href="{% url 'ui-eval-run' name row.case_id c.run %}" title="{{ row.case_id }}#{{ c.run }}">{% if c.passed %}PASS{% else %}FAIL{% endif %}</a></td>{% endif %}
+    {% endfor %}
+    {% if not compact %}<td>{{ row.passed }}/{{ row.runs }}</td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
