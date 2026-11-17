@@ -592,6 +592,8 @@ def _render_markdown(project: Project, records: list[UsageRecord], exported_at: 
         )
         for item in record.review_items.all():
             lines.append(f"  - [{'x' if item.checked else ' '}] {item.text}")
+            if item.note:
+                lines.append(f"    - 核查備註：{item.note}")
             if not item.checked:
                 pending.append((number, record, item))
         lines.append("")

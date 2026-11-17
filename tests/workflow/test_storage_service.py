@@ -447,6 +447,15 @@ class ExportTests(ServiceTestCase):
         with self.assertRaises(service.ValidationFailed):
             service.export_project(self.project.id, "pdf")
 
+    def test_markdown_export_keeps_review_item_notes(self):
+        _, record = self.confirm_polishing()
+        item = record.review_items.all()[0]
+        service.update_review_item(record.id, item.id, ReviewItemPatch(
+            expected_version=1, note="第 3 段已改回原文"))
+        self.check(record, item)
+        markdown = service.export_project(self.project.id, "markdown")
+        self.assertIn("第 3 段已改回原文", markdown)
+
     def test_empty_project_export(self):
         self.assertIn("目前沒有已確認的使用記錄", service.export_project(self.project.id))
 
