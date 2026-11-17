@@ -79,6 +79,7 @@
 | `{"record": i, "check": "all"}` | 勾选第 i 条记录的全部核查项 |
 | `{"record": i, "check": [p, ...]}` | 勾选指定 position 的核查项；某 position 不存在时改为勾选第 p 个（按 position 排序） |
 | `{"record": i, "uncheck": [p, ...]}` | 取消勾选，规则同上 |
+| `{"record": "all", "check": ...}` | 对确认后的每一条记录执行同样的勾选/取消勾选；用于 `allow_split` 的 case，拆分出的记录也会被勾选 |
 | `{"record": i, "expect_status": s}` | 断言第 i 条记录的核查状态 |
 | `{"expect_status": s}` | 断言所有记录的核查状态都为 s |
 | `{"patch_record": i, "fields": {...}, "expect_status": s}` | 通过修改接口（带当前 `expected_version`）更新记录字段，成功后断言核查状态。按 PLAN：改 `note` 等不影响核查；改 `work_summary`、`work_type`、`adopted_scope`、`adoption_extent`、`mapping_status`、`reason`、条款引用时全部核查项重置为未勾选（→ `pending`） |

@@ -516,14 +516,23 @@ def _run_step(s: int, step: dict, order: list[str], project_id, refs, grade: Gra
                 grade.add(f"{label}.patch", True)
         elif "check" in step or "uncheck" in step:
             checked = "check" in step
-            rid = record_id(step.get("record"))
-            items = sorted(_fresh(rid).review_items.all(), key=lambda i: (i.position, str(i.id)))
-            if not items:
-                grade.add(f"{label}.skipped", True, "記錄沒有核查項，跳過勾選")
-                return
-            for item in _pick_items(items, step["check"] if checked else step["uncheck"]):
-                storage.update_review_item(rid, item.id, ReviewItemPatch(
-                    expected_version=_fresh(rid).version, checked=checked))
+            # "record": "all" applies the step to every confirmed record, so
+            # cases that allow the model to split an activity stay gradable.
+            if step.get("record") == "all":
+                if not order:
+                    raise LookupError("沒有記錄可勾選")
+                rids = list(order)
+            else:
+                rids = [record_id(step.get("record"))]
+            for rid in rids:
+                items = sorted(_fresh(rid).review_items.all(),
+                               key=lambda i: (i.position, str(i.id)))
+                if not items:
+                    grade.add(f"{label}.skipped", True, "記錄沒有核查項，跳過勾選")
+                    continue
+                for item in _pick_items(items, step["check"] if checked else step["uncheck"]):
+                    storage.update_review_item(rid, item.id, ReviewItemPatch(
+                        expected_version=_fresh(rid).version, checked=checked))
         elif "expect_status" in step:
             if "record" in step:
                 records = [_fresh(record_id(step["record"]))]
