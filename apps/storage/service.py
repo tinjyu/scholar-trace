@@ -187,9 +187,11 @@ def _save_new_records(items: list[_NewRecord], source: str) -> list[UsageRecord]
 
     def attempt():
         now = timezone.now()
-        saved = []
+        saved = {}
         with transaction.atomic():
-            for item in items:
+            # Write in id order so concurrent batches take row locks in the
+            # same order and cannot deadlock each other.
+            for item in sorted(items, key=lambda item: item.id):
                 existing = repo.get_record(item.id, lock=True)
                 if existing is not None:
                     expected = _fingerprint(
@@ -201,7 +203,7 @@ def _save_new_records(items: list[_NewRecord], source: str) -> list[UsageRecord]
                         raise DuplicateConflict(
                             "此記錄已存在且內容不同；請改用修改接口。", record_id=str(item.id)
                         )
-                    saved.append(existing)
+                    saved[item.id] = existing
                     continue
                 record = repo.create_record(
                     id=item.id, source=source, confirmed_at=now, created_at=now,
@@ -209,8 +211,8 @@ def _save_new_records(items: list[_NewRecord], source: str) -> list[UsageRecord]
                 )
                 repo.add_rule_snapshots(record, item.rules, now)
                 repo.add_review_items(record, item.review_texts, now)
-                saved.append(record)
-        return saved
+                saved[item.id] = record
+        return [saved[item.id] for item in items]
 
     try:
         return attempt()

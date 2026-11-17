@@ -576,3 +576,24 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual({r[0].id for r in results}, {self.batch.activities[1].id})
         self.assertEqual(UsageRecord.objects.count(), 1)
         self.assertEqual(ReviewItem.objects.count(), 2)
+
+    def test_concurrent_confirmations_listing_activities_in_different_order(self):
+        first, second = self.batch.activities
+        bodies = iter([
+            confirmation(self.batch, {"activity_id": first.id}, {"activity_id": second.id}),
+            confirmation(self.batch, {"activity_id": second.id}, {"activity_id": first.id}),
+        ])
+        lock = threading.Lock()
+
+        def confirm():
+            with lock:
+                body = next(bodies)
+            return service.confirm_draft(self.batch, body, CATALOG)
+
+        with self.slow_locked_reads(0.2):
+            results = self.run_parallel(confirm)
+        self.assertTrue(all(isinstance(r, list) for r in results), results)
+        # Each caller still gets records in the order it listed them.
+        self.assertEqual({tuple(r.id for r in result) for result in results},
+                         {(first.id, second.id), (second.id, first.id)})
+        self.assertEqual(UsageRecord.objects.count(), 2)
