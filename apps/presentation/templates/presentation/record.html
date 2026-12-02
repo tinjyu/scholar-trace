@@ -20,6 +20,10 @@
 
 <div class="split">
   <div class="stack-lg">
+    {% if record.import_chunk_id %}<section class="card"><div class="card-body stack"><h2>原始聊天来源</h2>
+      <p>{{ record.import_chunk.conversation.title }} · 消息 {{ record.source_message_ids|join:', ' }}</p>
+      <a href="{% url 'ui-import' project.id record.import_chunk.conversation.batch_id %}?chunk={{ record.import_chunk_id }}#chunk-{{ record.import_chunk_id }}">查看导入结果和原始问答</a>
+    </div></section>{% endif %}
     <section class="card" id="review" data-record="{{ record.id }}" data-version="{{ record.version }}">
       <div class="card-header">
         <span class="ring" data-review-progress data-status="{{ progress.status }}" style="--p:{% widthratio progress.checked progress.total 100 %}" data-label="{{ progress.checked }}/{{ progress.total }}"></span>

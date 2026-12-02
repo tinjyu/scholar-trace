@@ -63,12 +63,14 @@ class LLMClient:
         return self.config.model
 
     def complete(self, messages: list[dict]) -> str:
+        # GPT-6 models reject sampling parameters such as temperature.
+        options = {} if self.config.model.startswith("gpt-6") else {"temperature": 0}
         try:
             response = self._client.chat.completions.create(
                 model=self.config.model,
                 messages=messages,
                 response_format={"type": "json_object"},
-                temperature=0,
+                **options,
             )
         except Exception as exc:  # network / API errors from the SDK
             raise LLMCallFailed(f"LLM 调用失败：{exc}") from exc

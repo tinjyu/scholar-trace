@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api, eval_pages, pages
+from . import api, eval_pages, import_pages, pages
 
 urlpatterns = [
     # JSON interface (PLAN.md「本地接口草案」plus helpers for the adapter and demos).
@@ -25,6 +25,9 @@ urlpatterns = [
     path("ui/projects/", pages.projects_page, name="ui-projects"),
     path("ui/projects/<uuid:project_id>/", pages.project_page, name="ui-project"),
     path("ui/projects/<uuid:project_id>/analyze/", pages.analyze_page, name="ui-analyze"),
+    path("ui/projects/<uuid:project_id>/import/", import_pages.upload, name="ui-import-upload"),
+    path("ui/projects/<uuid:project_id>/imports/<uuid:batch_id>/", import_pages.detail, name="ui-import"),
+    path("ui/projects/<uuid:project_id>/imports/<uuid:batch_id>/status", import_pages.status, name="ui-import-status"),
     path("ui/projects/<uuid:project_id>/manual/", pages.manual_page, name="ui-manual"),
     path("ui/projects/<uuid:project_id>/export/", pages.export_page, name="ui-export"),
     path("ui/drafts/<uuid:operation_id>/", pages.draft_page, name="ui-draft"),

@@ -60,7 +60,7 @@ class StartEvalTests(RunnerTestCase):
         response = self.post()
         self.assertRedirects(response, "/ui/evals/run/", fetch_redirect_response=False)
         cmd = FakePopen.last.cmd
-        self.assertTrue(cmd[1].endswith("scripts/run_cases.py"))
+        self.assertEqual(Path(cmd[1]).parts[-2:], ("scripts", "run_cases.py"))
         self.assertEqual(cmd[cmd.index("--db") + 1], "scholar_trace_c")
         self.assertEqual(cmd[cmd.index("--repeat") + 1], "2")
         self.assertEqual(cmd[cmd.index("--concurrency") + 1], "3")

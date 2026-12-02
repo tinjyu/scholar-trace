@@ -153,10 +153,10 @@ SCHOLAR_TRACE_LLM_BASE_URL=https://api.deepseek.com/v1
 SCHOLAR_TRACE_LLM_API_KEY=<your-api-key>
 SCHOLAR_TRACE_LLM_MODEL=deepseek-chat
 
-# OpenAI
+# OpenAI（GPT-6.2 Sol）
 SCHOLAR_TRACE_LLM_BASE_URL=https://api.openai.com/v1
 SCHOLAR_TRACE_LLM_API_KEY=<your-api-key>
-SCHOLAR_TRACE_LLM_MODEL=gpt-4o-mini
+SCHOLAR_TRACE_LLM_MODEL=gpt-6.2-sol
 
 # 本機 Ollama（金鑰可填任意非空字串）
 SCHOLAR_TRACE_LLM_BASE_URL=http://localhost:11434/v1
@@ -169,10 +169,10 @@ SCHOLAR_TRACE_LLM_API_KEY=EMPTY
 SCHOLAR_TRACE_LLM_MODEL=<served-model-name>
 ```
 
-每個提供方只保留一組。服務用 Chat Completions 介面呼叫模型，固定帶 `response_format={"type": "json_object"}` 和 `temperature=0`：
+每個提供方只保留一組。服務用 Chat Completions 介面呼叫模型，固定帶 `response_format={"type": "json_object"}`；GPT-6 系列省略 `temperature`，其他模型使用 `temperature=0`：
 
 - 提供方或模型必須支援 JSON 模式（`json_object`）。上面四種都支援；部分第三方轉發服務或模型不支援，會回錯誤，分析頁顯示呼叫失敗。
-- 不接受 `temperature` 參數的模型（例如部分推理模型）也會報錯，請改用一般對話模型。
+- GPT-6 要填具體模型 ID，例如 `gpt-6.2-sol` 或 `gpt-6-luna`，並確認 API 項目有該模型的存取權限。客戶端會自動省略 GPT-6 不接受的 `temperature` 參數；其他不接受此參數的模型仍需另行調整。
 - 輸出夾雜 Markdown 代碼塊等雜訊會被清理；校驗失敗時帶錯誤重試一次。
 
 ## 使用說明
@@ -184,6 +184,29 @@ SCHOLAR_TRACE_LLM_MODEL=<served-model-name>
 5. **導出**：「導出使用說明」預覽，或下載 Markdown／JSON。
 
 沒有經過 Agent 的 AI 工作可用「手動補記」補上。頁面可在簡體和繁體之間切換。
+
+## 匯入聊天工具的對話匯出檔
+
+項目頁或左側導航的「導入聊天記錄」可上傳一份聊天匯出檔。一個會話內可以有多輪問答；系統會保留原文並自動分段，毋須逐輪複製貼上。
+
+1. 上傳 TXT、Markdown、HTML、JSON、JSONL 或 ZIP，先預覽會話、說話人和原始問答。這一步不呼叫模型。
+2. 選擇要分析的會話，再按「開始分析所選會話」。系統在背景處理，完成的段落不會重跑，失敗的段落可以重試。
+3. 結果按會話和分析段分組。勾選實際採用的工作、填寫採用範圍，批次保存；不用的候選可以批次忽略。未選擇的活動保持待確認。
+4. 保存後沿用原有的逐項核查和 Markdown／JSON 匯出。正式記錄保留來源會話與消息編號，可點回原始問答。
+
+支援常見的 `messages`／`chat_messages` JSON、會話樹的當前分支及 JSONL 消息。其他 JSON 結構會按原文保留並提示核對；純文字無說話人標記時，由模型根據內容判斷。HTML 只讀取文字，不執行腳本。ZIP 優先讀取 `conversations.json`，略過附件及重複頁面。
+
+匯入頁另有「讓自己的 Agent 生成通用導入文件」：可以一鍵複製轉檔指令、下載指令 TXT 或通用 JSON 格式示例，再交給能讀取原始紀錄的 Agent 轉檔。通用格式為 `title`、`source`、`model`、`export_notes` 和 `messages`；消息使用 `id`、`role`、`content`、`timestamp`。指令要求保留可見對話原文與順序，缺失內容不可補寫，未知時間不可用轉檔時間冒充。多個會話可放在 `conversations` 陣列中；`export_notes` 中的缺失或分支說明會保留到預覽頁。範例只說明輸入格式，不代表任何平台的官方原生匯出。
+
+原聊天模型和本次分析模型分開保存；原始時間缺失時，記錄會註明時間未知並暫用匯入時間。沒有實際 AI 回答的請求、非學術閒聊可以不產生候選。AI 分析不等於已採用或已完成人工核查。
+
+匯入原文、分析進度及候選保存於 PostgreSQL，服務重啟後仍可查看；相同內容與背景的重複匯入會打開原有結果。分析進程由 Django management command 啟動，不依賴額外的佇列服務；超過 15 分鐘未完成的段落會標為中斷，可再次開始分析。需要手動繼續已排隊的工作時可執行：
+
+```powershell
+.\.venv\Scripts\python.exe manage.py process_chat_import <匯入 ID>
+```
+
+目前只處理文字內容，圖片、語音、附件和 PDF 不會被轉成聊天文字。單檔最大 10 MiB；ZIP 中待讀文字合計最大 20 MiB、200 個檔案；單次最多 10,000 條消息、300 個分析段。不同工具的特殊匯出格式可能需要改用 TXT／Markdown；請先核對預覽，再開始模型分析。
 
 ## 接入自己的 Agent
 
@@ -286,6 +309,6 @@ Windows 綁定版：
 ## 已知限制
 
 - 單機使用，沒有登入和權限控制；不要把服務暴露到公網。Docker 只綁定 `127.0.0.1`，Codespaces 轉發埠預設為私有。
-- 未確認的分析結果（草稿）只存在服務程序記憶體中，服務重啟後會遺失，需重新分析或提交。
+- 單次請求分析與 Agent 提交的未確認草稿只存在服務程序記憶體中，重啟後需重新提交；聊天檔案匯入的原文、進度及候選已持久化至資料庫。
 - 內建規則只收錄清華大學人工智能學院 AI 使用指南；其他指南需自行整理成 `rules/*.json`。
 - 網頁由 Django 開發伺服器提供，適合本機演示，不適合正式部署。

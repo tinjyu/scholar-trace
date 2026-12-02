@@ -139,6 +139,7 @@ class ActivityAnalysis(Contract):
     matched_rule_ids: RuleIds = Field(default_factory=list)
     reason: Text = ""
     suggested_scope: Text = ""
+    source_message_ids: list[NonBlank] = Field(default_factory=list)
     review_items: list[ReviewItemDraft] = Field(default_factory=list)
     questions: list[NonBlank] = Field(
         default_factory=list,
@@ -189,6 +190,7 @@ class Activity(ActivityAnalysis):
 
     id: uuid.UUID
     rules: list[RuleRef] = Field(default_factory=list)
+    occurred_at: Optional[datetime] = None
 
 
 class DraftBatch(Contract):

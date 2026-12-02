@@ -66,6 +66,7 @@ class UsageRecord(TimestampedModel):
     class Source(models.TextChoices):
         AGENT = "agent", "Agent 接入"
         MANUAL = "manual", "手动补记"
+        IMPORT = "import", "聊天记录导入"
 
     class WorkType(models.TextChoices):
         LITERATURE_REVIEW = "literature_review", "文献工作"
@@ -91,6 +92,9 @@ class UsageRecord(TimestampedModel):
     project = models.ForeignKey(Project, on_delete=models.PROTECT, related_name="records")
     operation_id = models.UUIDField(default=uuid.uuid4, editable=False)
     source = models.CharField(max_length=16, choices=Source, default=Source.AGENT)
+    import_chunk = models.ForeignKey("ImportChunk", on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name="records")
+    source_message_ids = models.JSONField(default=list, blank=True)
     work_summary = models.TextField()
     work_type = models.CharField(max_length=40, choices=WorkType, default=WorkType.UNCLASSIFIED)
     mapping_status = models.CharField(
@@ -119,7 +123,7 @@ class UsageRecord(TimestampedModel):
             models.CheckConstraint(condition=nonblank("adopted_scope"), name="record_scope_nonblank"),
             models.CheckConstraint(condition=models.Q(version__gte=1), name="record_version_positive"),
             models.CheckConstraint(
-                condition=models.Q(source__in=["agent", "manual"]), name="record_source_valid"
+                condition=models.Q(source__in=["agent", "manual", "import"]), name="record_source_valid"
             ),
             models.CheckConstraint(
                 condition=models.Q(work_type__in=[
@@ -205,3 +209,59 @@ class ReviewItem(TimestampedModel):
 
     def __str__(self):
         return self.text[:100]
+
+
+class ChatImport(TimestampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="chat_imports")
+    filename = models.CharField(max_length=255)
+    fingerprint = models.CharField(max_length=64)
+    context = models.TextField(blank=True, default="")
+    notes = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["project", "fingerprint"], name="chat_import_project_unique")]
+
+
+class ImportedConversation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    batch = models.ForeignKey(ChatImport, on_delete=models.CASCADE, related_name="conversations")
+    position = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)
+    source_file = models.CharField(max_length=255)
+    source_tool = models.CharField(max_length=120, blank=True, default="")
+    source_model = models.CharField(max_length=200, blank=True, default="")
+    external_id = models.CharField(max_length=512, blank=True, default="")
+    messages = models.JSONField(default=list)
+    notes = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ["position"]
+
+
+class ImportChunk(TimestampedModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "等待分析"
+        QUEUED = "queued", "排队中"
+        RUNNING = "running", "分析中"
+        DONE = "done", "分析完成"
+        FAILED = "failed", "分析失败"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    conversation = models.ForeignKey(ImportedConversation, on_delete=models.CASCADE, related_name="chunks")
+    position = models.PositiveIntegerField()
+    messages = models.JSONField(default=list)
+    context_messages = models.JSONField(default=list)
+    operation_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    status = models.CharField(max_length=16, choices=Status, default=Status.PENDING, db_index=True)
+    draft_data = models.JSONField(default=dict)
+    ignored_activity_ids = models.JSONField(default=list)
+    analysis_model = models.CharField(max_length=200, blank=True, default="")
+    error = models.TextField(blank=True, default="")
+    attempts = models.PositiveIntegerField(default=0)
+    started_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["conversation__position", "position"]
+        constraints = [models.UniqueConstraint(fields=["conversation", "position"], name="import_chunk_position_unique")]

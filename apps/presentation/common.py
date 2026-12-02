@@ -12,6 +12,7 @@ from apps.extraction import service as extraction
 from apps.extraction.rules import load_catalog
 from apps.storage import service as storage
 from apps.storage.service import NotFound, ValidationFailed
+from apps.importing.service import save_confirmation, source_note, stored_draft
 
 
 def catalog():
@@ -19,7 +20,8 @@ def catalog():
 
 
 def require_draft(operation_id) -> DraftBatch:
-    draft = extraction.store.get(operation_id)
+    draft, _ = stored_draft(operation_id)
+    draft = draft or extraction.store.get(operation_id)
     if draft is None:
         raise NotFound("草稿不存在或服务已重启；请重新提交分析或手动补记。")
     return draft
@@ -27,8 +29,23 @@ def require_draft(operation_id) -> DraftBatch:
 
 def confirm(confirmation: Confirmation):
     draft = require_draft(confirmation.operation_id)
-    records = storage.confirm_draft(draft, confirmation, catalog().refs())
+    _, chunk = stored_draft(confirmation.operation_id)
+    if chunk:
+        choices = []
+        for choice in confirmation.activities:
+            try:
+                activity = draft.activity(choice.activity_id)
+            except KeyError as exc:
+                raise ValidationFailed("候选活动不存在或不属于此草稿。") from exc
+            note = source_note(chunk, activity)
+            choices.append(choice.model_copy(update={"note": choice.note if note in choice.note else
+                                                     "\n".join(filter(None, [choice.note, note]))}))
+        confirmation = confirmation.model_copy(update={"activities": choices})
+    records = storage.confirm_draft(draft, confirmation, catalog().refs(),
+                                   **({"source": "import", "import_chunk_id": chunk.id} if chunk else {}))
     extraction.store.mark_confirmed(draft.operation_id, [r.id for r in records])
+    if chunk:
+        save_confirmation(draft.operation_id, [r.id for r in records])
     return draft, records
 
 

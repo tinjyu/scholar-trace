@@ -1,0 +1,104 @@
+{% extends "presentation/base.html" %}
+{% block title %}{{ batch.filename }} · 聊天导入{% endblock %}
+{% block page_class %}page page-wide{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'ui-project' project.id %}">{{ project.name }}</a><span aria-current="page">聊天导入</span>{% endblock %}
+{% block extra_css %}<style>
+.import-message { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; margin:8px 0 0; max-height:320px; overflow:auto; background:var(--surface-sunken); padding:12px; border-radius:8px; }
+.import-candidate { padding:18px 0; border-bottom:1px solid var(--border,#e5e5e5); }
+.import-candidate:last-child { border-bottom:0; }
+.import-conversation { padding:12px 0; }
+.import-source { margin-top:12px; }
+.import-controls { position:sticky; bottom:12px; padding:16px; background:var(--surface,#fff); border:1px solid var(--border,#e5e5e5); border-radius:12px; box-shadow:0 4px 24px #0001; z-index:3; }
+</style>{% endblock %}
+{% block content %}
+<div class="page-header"><div class="titles"><span class="eyebrow">聊天记录导入</span><h1>{{ batch.filename }}</h1>
+  <p class="page-desc">{{ conversations|length }} 个会话 · {{ message_count }} 条消息 · {{ progress.total }} 个分析段。确认采用之后才会生成正式使用记录。</p>
+</div><div class="page-actions"><a class="btn btn-secondary" href="{% url 'ui-import-upload' project.id %}">导入其他记录</a><a class="btn btn-secondary" href="{% url 'ui-project' project.id %}">使用记录</a></div></div>
+{% if duplicate %}<div class="alert alert-info">这份聊天内容已经导入，已打开原有结果，不会重复分析或保存记录。</div>{% endif %}
+{% if message %}<div class="alert alert-success" role="status">{{ message }}</div>{% endif %}
+{% if errors %}<div class="alert alert-danger" role="alert"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+{% for note in batch.notes %}<div class="alert alert-info">{{ note }}</div>{% endfor %}
+
+<section class="card"><div class="card-header"><h2>选择会话，核对原文</h2></div>
+<form method="post" class="card-body stack">{% csrf_token %}<input type="hidden" name="action" value="start">
+  {% for conversation in conversations %}<div class="import-conversation">
+    <label class="row"><input type="checkbox" name="conversation_ids" value="{{ conversation.id }}" checked {% if progress.active %}disabled{% endif %}>
+      <strong>{{ conversation.title }}</strong><span class="subtle">{{ conversation.messages|length }} 条消息</span></label>
+    {% for note in conversation.notes %}<p class="subtle">{{ note }}</p>{% endfor %}
+    <details class="import-source"><summary>查看这份会话的原始问答</summary>
+      <p class="subtle">这里预览前 12 条消息，完整原文可在下方的分析段中逐页查看。</p>
+      {% for m in conversation.messages|slice:':12' %}<details style="margin-top:8px"><summary>{{ m.id }} · {{ m.role }}{% if m.timestamp %} · {{ m.timestamp }}{% endif %} · {{ m.content|truncatechars:70 }}</summary><pre class="import-message">{{ m.content|truncatechars:3000 }}</pre></details>{% endfor %}
+    </details>
+  </div>{% endfor %}
+  {% if batch.context %}<p class="subtle">工作背景：{{ batch.context }}</p>{% endif %}
+  <div class="row"><button class="btn btn-primary" type="submit" {% if progress.active %}disabled{% endif %}>{% if progress.active %}正在分析{% elif progress.failed %}分析所选会话／重试失败段{% else %}开始分析所选会话{% endif %}</button>
+    <span class="subtle">已完成的段落会自动跳过；关闭页面后分析仍会继续。</span></div>
+</form></section>
+
+<section class="card" style="margin-top:24px"><div class="card-body stack" aria-live="polite">
+  <h2>分析进度</h2><p id="import-progress">已完成 {{ progress.done }}／{{ progress.total }} 段 · 失败 {{ progress.failed }} · 候选活动 {{ progress.candidates }} · 待确认 {{ progress.unconfirmed }}</p>
+  {% if progress.active %}<p class="subtle">正在后台处理。结果会保存到本机，分析完成后本页自动更新。</p>{% endif %}
+  <p class="subtle">已保存 {{ progress.confirmed }} 项，已忽略 {{ progress.ignored }} 项。保存采用情况后，核查清单仍需你亲自完成。</p>
+</div></section>
+
+<form method="post" id="import-review" class="stack-lg" style="margin-top:24px">{% csrf_token %}
+  <div class="row"><h2>分析结果</h2><label class="row"><input type="checkbox" id="select-import-page"> 选择本页待确认活动</label></div>
+  {% for row in rows %}<section class="card" id="chunk-{{ row.chunk.id }}">
+    <div class="card-header"><h3>{{ row.chunk.conversation.title }} · 第 {{ row.chunk.position|add:1 }} 段</h3><span class="badge">{{ row.chunk.get_status_display }}</span></div>
+    <div class="card-body stack">
+      {% if row.chunk.error %}<div class="alert alert-danger">{{ row.chunk.error }}</div>{% endif %}
+      {% if row.chunk.status == 'done' and not row.activities %}<p class="subtle">本段未识别到需要记录的学术 AI 工作。</p>{% endif %}
+      {% for item in row.activities %}<div class="import-candidate">
+        <label class="row"><input type="checkbox" name="activity_ids" value="{{ item.activity.id }}" {% if item.saved or item.ignored %}disabled{% endif %}>
+          <strong>{{ item.activity.work_summary }}</strong><span class="badge">{{ item.type_label }}</span>
+          {% if item.saved %}<a href="{% url 'ui-record' item.activity.id %}">已保存 · 去核查</a>{% elif item.ignored %}<span class="subtle">已忽略</span>{% endif %}
+        </label>
+        <p class="subtle" style="margin-top:8px">{{ item.activity.reason }}</p>
+        {% for rule in item.activity.rules %}<span class="badge">{{ rule.title }} · {{ rule.usage_level }}</span>{% endfor %}
+        {% if item.activity.questions %}<div class="alert alert-warning">{% for question in item.activity.questions %}<p>{{ question }}</p>{% endfor %}</div>{% endif %}
+        {% if not item.saved and not item.ignored %}<div class="form-grid" style="margin-top:12px">
+          <label class="field"><span class="label">实际采用范围</span><input class="input" name="scope_{{ item.activity.id }}" value="{{ item.activity.suggested_scope }}" placeholder="填写你实际使用的段落、文件或结果"></label>
+          <label class="field"><span class="label">采用程度</span><select class="select" name="extent_{{ item.activity.id }}"><option value="full">全部采用</option><option value="partial">部分采用（请修改范围）</option></select></label>
+        </div>{% endif %}
+        <p class="subtle" style="margin-top:8px">来源消息：{{ item.activity.source_message_ids|join:', ' }}{% if item.activity.occurred_at %} · {{ item.activity.occurred_at|date:'Y-m-d H:i' }}{% else %} · 原始时间未知{% endif %}</p>
+        <details><summary>查看建议核查事项</summary><ul>{% for review in item.activity.review_items %}<li>{{ review.text }}</li>{% endfor %}</ul></details>
+      </div>{% endfor %}
+      {% if row.activities %}<a href="{% url 'ui-draft' row.chunk.operation_id %}">详细更正分类、条款及核查项</a>{% endif %}
+      <details><summary>查看本段原始消息</summary>{% for m in row.chunk.messages %}<p class="subtle" style="margin-top:12px">{{ m.id }} · {{ m.role }}</p><pre class="import-message">{{ m.content }}</pre>{% endfor %}</details>
+      {% if row.chunk.analysis_model %}<p class="subtle">本段分析模型：{{ row.chunk.analysis_model }}（原聊天模型另行保留）</p>{% endif %}
+    </div>
+  </section>{% endfor %}
+  {% if progress.candidates %}<div class="import-controls row"><button class="btn btn-primary" type="submit" name="action" value="confirm">保存选中活动为使用记录</button><button class="btn btn-secondary" type="submit" name="action" value="ignore">忽略选中活动</button><span class="subtle">未选择的活动保持待确认。</span></div>{% endif %}
+</form>
+{% if pagination.has_other_pages %}<nav class="row" style="margin-top:24px" aria-label="分析结果分页">{% if pagination.has_previous %}<a class="btn btn-secondary" href="?page={{ pagination.previous_page_number }}">上一页</a>{% endif %}<span>第 {{ pagination.number }}／{{ pagination.paginator.num_pages }} 页</span>{% if pagination.has_next %}<a class="btn btn-secondary" href="?page={{ pagination.next_page_number }}">下一页</a>{% endif %}</nav>{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('select-import-page').addEventListener('change', function () {
+  document.querySelectorAll('#import-review input[name="activity_ids"]:not(:disabled)').forEach(input => { input.checked = this.checked; });
+});
+{% if progress.active %}
+(function () {
+  const url = '{% url "ui-import-status" project.id batch.id %}';
+  const initialDone = {{ progress.done }};
+  let edited = false;
+  document.getElementById('import-review').addEventListener('change', () => { edited = true; });
+  async function poll() {
+    try {
+      const response = await fetch(url, { headers: {'Accept': 'application/json'} });
+      if (!response.ok) throw new Error('status unavailable');
+      const state = await response.json();
+      document.getElementById('import-progress').textContent = `已完成 ${state.done}／${state.total} 段 · 失败 ${state.failed} · 候选活动 ${state.candidates} · 待确认 ${state.unconfirmed}`;
+      if ((!state.active || state.done > initialDone) && !edited) { location.reload(); return; }
+      if (!state.active && edited) {
+        const link = document.createElement('a'); link.href = location.href; link.textContent = '分析已结束，完成当前选择后刷新查看全部结果';
+        document.getElementById('import-progress').append(' ', link); return;
+      }
+    } catch (error) { /* A temporary reload or connection failure can be retried. */ }
+    setTimeout(poll, 2500);
+  }
+  setTimeout(poll, 2500);
+})();
+{% endif %}
+</script>
+{% endblock %}

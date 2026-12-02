@@ -176,6 +176,7 @@ def project_page(request, project_id):
         pending_drafts=pending, review_filter_choices=REVIEW_FILTER_CHOICES,
         work_type_labels=WORK_TYPE_LABELS, summary=review_summary(project.id),
         filtered=any(filters.values()),
+        chat_imports=project.chat_imports.all()[:10],
     ))
 
 
@@ -236,9 +237,10 @@ def _activity_form(activity, post=None) -> dict:
 
 
 def draft_page(request, operation_id):
-    draft = extraction.store.get(operation_id)
-    if draft is None:
-        raise Http404("草稿不存在或服务已重启")
+    try:
+        draft = common.require_draft(operation_id)
+    except NotFound as exc:
+        raise Http404(exc.message)
     project = get_project_or_404(draft.project_id)
     errors = []
     post = request.POST if request.method == "POST" else None
@@ -266,7 +268,7 @@ def draft_page(request, operation_id):
                 return redirect(with_msg(reverse("ui-project", args=[project.id]), msg))
             except (ValidationError, ServiceError) as exc:
                 errors = describe_errors(exc)
-        draft = extraction.store.get(operation_id)
+        draft = common.require_draft(operation_id)
     saved = [r for r in (repo.get_record(rid) for rid in draft.confirmed_record_ids) if r]
     return render(request, "presentation/draft.html", base_context(
         request, project=project, draft=draft, forms=forms, errors=errors, saved=saved,

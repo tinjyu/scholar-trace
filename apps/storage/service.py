@@ -173,11 +173,15 @@ def _fingerprint(project_id, operation_id, source, fields: dict, rule_ids, revie
     if compare_time:
         # Compared as instants, so the client's offset does not matter.
         data["occurred_at"] = _aware(fields["occurred_at"])
+    if source == UsageRecord.Source.IMPORT:
+        data["import_chunk_id"] = str(fields.get("import_chunk_id"))
+        data["source_message_ids"] = fields.get("source_message_ids", [])
     return data
 
 
 def _existing_fingerprint(record: UsageRecord, compare_time: bool = True) -> dict:
     fields = {key: getattr(record, key) for key in [*_FINGERPRINT_FIELDS, "occurred_at"]}
+    fields.update(import_chunk_id=record.import_chunk_id, source_message_ids=record.source_message_ids)
     return _fingerprint(record.project_id, record.operation_id, record.source, fields,
                         repo.rule_ids(record), repo.review_texts(record), compare_time)
 
@@ -221,7 +225,8 @@ def _save_new_records(items: list[_NewRecord], source: str) -> list[UsageRecord]
         return attempt()
 
 
-def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCatalog) -> list[UsageRecord]:
+def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCatalog,
+                  *, source: str = UsageRecord.Source.AGENT, import_chunk_id=None) -> list[UsageRecord]:
     """Persist the activities the user adopted. Unselected ones are dropped."""
     errors = []
     if confirmation.operation_id != draft.operation_id:
@@ -255,9 +260,12 @@ def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCa
             "adoption_extent": choice.adoption_extent,
             "agent_name": draft.agent_name,
             "model_name": draft.model_name,
-            "occurred_at": _aware(draft.occurred_at),
+            "occurred_at": _aware(activity.occurred_at or draft.occurred_at),
             "note": choice.note,
         }
+        if import_chunk_id is not None:
+            fields["import_chunk_id"] = import_chunk_id
+            fields["source_message_ids"] = activity.source_message_ids
         if not fields["adopted_scope"]:
             raise ValidationFailed("缺少采用范围", [field_error([*loc, "adopted_scope"], "请填写实际采用范围")])
         rule_ids = pick("matched_rule_ids", activity.matched_rule_ids)
@@ -267,7 +275,7 @@ def confirm_draft(draft: DraftBatch, confirmation: Confirmation, catalog: RuleCa
         texts = pick("review_items", [item.text for item in activity.review_items])
         items.append(_NewRecord(activity.id, fields, rules, texts))
 
-    return _save_new_records(items, UsageRecord.Source.AGENT)
+    return _save_new_records(items, source)
 
 
 def create_manual_record(data: ManualRecordInput, catalog: RuleCatalog) -> UsageRecord:
@@ -491,6 +499,13 @@ def serialize_record(record: UsageRecord) -> dict:
         "project_id": str(record.project_id),
         "operation_id": str(record.operation_id),
         "source": record.source,
+        "import_source": ({
+            "batch_id": str(record.import_chunk.conversation.batch_id),
+            "conversation": record.import_chunk.conversation.title,
+            "file": record.import_chunk.conversation.source_file,
+            "chunk_id": str(record.import_chunk_id), "message_ids": record.source_message_ids,
+            "analysis_model": record.import_chunk.analysis_model,
+        } if record.import_chunk_id else None),
         "work_summary": record.work_summary,
         "work_type": record.work_type,
         "work_type_label": WORK_TYPE_LABELS[record.work_type],
@@ -579,6 +594,8 @@ def _render_markdown(project: Project, records: list[UsageRecord], exported_at: 
             lines.append(f"- 使用工具：{tool}")
         if record.source == UsageRecord.Source.MANUAL:
             lines.append("- 来源：手动补记")
+        if record.import_chunk_id:
+            lines.append(f"- 来源：聊天记录导入，{record.import_chunk.conversation.title}，消息 {', '.join(record.source_message_ids)}")
         rules = list(record.rules.all())
         if rules:
             lines.append("- 条款依据：")

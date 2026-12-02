@@ -6,6 +6,8 @@ ScholarTrace 在用戶現有的 AI Agent 上增加學術用途分析、使用記
 
 ## 實作進度（2026-11-17）
 
+2026-12-02 補充：新增聊天匯出檔匯入流程，支援 TXT／Markdown／HTML／JSON／JSONL／ZIP 的預覽、多輪分段、持久化背景分析、失敗重試、集中採用與忽略，以及正式記錄的原始消息追溯。新增 `ChatImport`、`ImportedConversation`、`ImportChunk` 資料表；匯入候選保存於 PostgreSQL，既有單次請求草稿仍使用原有記憶體存放方式。原聊天模型與分析模型分開記錄。
+
 已完成可演示的 MVP，打通「分析 → 用戶確認 → 正式入庫 → 頁面勾選核查 → 導出說明」，包括複合任務、部分採用、編輯與手動補記。安裝、啟動與演示方式見 [README.md](README.md)。
 
 | 部分 | 狀態 |

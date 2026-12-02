@@ -33,7 +33,7 @@ def with_review_counts(queryset: QuerySet[UsageRecord]) -> QuerySet[UsageRecord]
     ``distinct=True`` keeps counts correct even when the queryset is later
     joined with record_rules.
     """
-    return queryset.annotate(
+    return queryset.select_related("import_chunk__conversation").annotate(
         review_total=Count("review_items__id", distinct=True),
         review_checked=Count(
             "review_items__id", filter=Q(review_items__checked=True), distinct=True

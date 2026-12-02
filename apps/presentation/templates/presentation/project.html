@@ -10,11 +10,17 @@
     {% if project.description %}<p class="page-desc">{{ project.description }}</p>{% endif %}
   </div>
   <div class="page-actions">
+    <a class="btn btn-secondary" href="{% url 'ui-import-upload' project.id %}"><svg class="icon"><use href="#i-file-plus"/></svg> 导入聊天记录</a>
     <a class="btn btn-secondary" href="{% url 'ui-manual' project.id %}"><svg class="icon"><use href="#i-file-plus"/></svg> 手动补记</a>
     <a class="btn btn-primary" href="{% url 'ui-analyze' project.id %}"><svg class="icon"><use href="#i-sparkles"/></svg> 分析 AI 请求</a>
   </div>
 </div>
 
+{% if chat_imports %}
+<section class="card" style="margin-bottom:24px"><div class="card-header"><h2>已导入的聊天记录</h2></div><ul class="item-list">
+  {% for batch in chat_imports %}<li class="card-body"><a href="{% url 'ui-import' project.id batch.id %}">{{ batch.filename }}</a><span class="subtle"> · {{ batch.created_at|date:'Y-m-d H:i' }}</span></li>{% endfor %}
+</ul></section>
+{% endif %}
 {# One clear next step, worked out from the project state. #}
 {% if pending_drafts %}
 <div class="next-step">

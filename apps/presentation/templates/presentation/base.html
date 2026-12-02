@@ -26,6 +26,7 @@
       <div class="nav-project" title="{{ project.name }}">{{ project.name }}</div>
       <a class="nav-item" href="{% url 'ui-project' project.id %}"{% if url_name == 'ui-project' or url_name == 'ui-record' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-list"/></svg><span>使用记录与核查</span></a>
       <a class="nav-item" href="{% url 'ui-analyze' project.id %}"{% if url_name == 'ui-analyze' or url_name == 'ui-draft' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-sparkles"/></svg><span>分析 AI 请求</span></a>
+      <a class="nav-item" href="{% url 'ui-import-upload' project.id %}"{% if url_name == 'ui-import-upload' or url_name == 'ui-import' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-file-plus"/></svg><span>导入聊天记录</span></a>
       <a class="nav-item" href="{% url 'ui-manual' project.id %}"{% if url_name == 'ui-manual' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-file-plus"/></svg><span>手动补记</span></a>
       <a class="nav-item" href="{% url 'ui-export' project.id %}"{% if url_name == 'ui-export' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-download"/></svg><span>导出使用说明</span></a>
     </nav>
