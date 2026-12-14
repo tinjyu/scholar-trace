@@ -1,0 +1,52 @@
+{% extends "presentation/base.html" %}
+{% block title %}指南条款{% endblock %}
+{% block breadcrumbs %}<span aria-current="page">指南条款</span>{% endblock %}
+{% block content %}
+<div class="page-header"><div class="titles">
+  <span class="eyebrow"><svg class="icon"><use href="#i-book"/></svg> 当前启用的规则库</span>
+  <h1>指南条款</h1>
+  <p class="page-desc">查看目前可供 AI 工作分析引用的全部条款，以及使用程度、适用范围和原文来源。点击条款标题展开详情。</p>
+</div></div>
+
+<section class="card" style="margin-bottom:24px"><div class="card-body stack">
+  {% for source in rule_sets %}<div class="row">
+    <strong>{{ source.source_title|default:source.rule_set_id }}</strong><span class="badge">{{ source.version }}</span>
+    {% if source.source_url %}<a href="{{ source.source_url }}" target="_blank" rel="noreferrer">查看指南原文 <svg class="icon"><use href="#i-external"/></svg></a>{% endif %}
+  </div>{% endfor %}
+  <p class="subtle">共 {{ total }} 条：{{ scenario_count }} 条具体场景条款，{{ principle_count }} 条通用原则。通用原则作为补充依据，不能单独代替具体场景条款。</p>
+</div></section>
+
+<form method="get" class="toolbar" aria-label="筛选指南条款">
+  <div class="input-icon"><svg class="icon"><use href="#i-search"/></svg><input class="input input-sm" type="search" name="q" value="{{ filters.q }}" placeholder="搜索条款名称、原文或章节" aria-label="搜索条款"></div>
+  <select class="select select-sm" name="usage_level" aria-label="使用程度"><option value="">全部使用程度</option>{% for value, label in level_choices %}
+    <option value="{{ value }}"{% if filters.usage_level == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select class="select select-sm" name="project_type" aria-label="适用项目"><option value="">全部项目类型</option>{% for value, label in project_type_choices %}
+    <option value="{{ value }}"{% if filters.project_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select class="select select-sm" name="work_type" aria-label="主要工作类别"><option value="">全部工作类别</option>{% for value, label in work_type_choices %}
+    <option value="{{ value }}"{% if filters.work_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <button class="btn btn-secondary btn-sm" type="submit">筛选</button>
+  {% if filtered %}<a class="btn btn-ghost btn-sm" href="{% url 'ui-rules' %}">清除筛选</a>{% endif %}
+</form>
+<p class="subtle" style="margin-bottom:16px" role="status">当前显示 {{ rows|length }}／{{ total }} 条。工作类别用于查找相关条款，实际适用范围和使用程度应结合原文及项目要求判断。</p>
+
+<div class="stack">
+  {% for row in rows %}<details class="card" id="rule-{{ row.rule.rule_id }}"{% if filters.q %} open{% endif %}>
+    <summary class="card-header">
+      <div><h2>{{ row.rule.title }}</h2><p class="subtle">{{ row.rule.source_ref }}</p></div>
+      <span class="aside">{% if row.rule.usage_level %}<span class="badge badge-square{% if '禁止' in row.rule.usage_level %} badge-danger{% elif '谨慎' in row.rule.usage_level or '限制' in row.rule.usage_level %} badge-warning{% elif '鼓励' in row.rule.usage_level or '充分' in row.rule.usage_level %} badge-success{% endif %}">{{ row.rule.usage_level }}</span>{% else %}<span class="badge">规则</span>{% endif %}</span>
+    </summary>
+    <div class="card-body stack">
+      {% if row.is_principle %}<p class="subtle">通用原则 · 补充依据</p>{% endif %}
+      <div><h3>条款原文</h3><pre class="quote" style="font-family:inherit;max-height:none">{{ row.rule.text }}</pre></div>
+      <p class="subtle">适用项目：{{ row.project_types|default:'所有项目类型' }}<br>主要工作类别：{{ row.work_types|default:'所有工作类别' }}</p>
+      <p class="subtle">来源：{{ row.source.source_title|default:row.source.rule_set_id }} · {{ row.source.version }}</p>
+      {% if row.rule.notes %}<details><summary>规则整理说明（非指南原文）</summary><p class="subtle" style="margin-top:12px">{{ row.rule.notes }}</p></details>{% endif %}
+    </div>
+  </details>{% empty %}
+  <section class="card"><div class="empty"><svg class="icon icon-xl"><use href="#i-book"/></svg>
+    {% if filtered %}<h2>没有符合条件的条款</h2><p>调整关键词或筛选条件后重试。</p><a class="btn btn-secondary" href="{% url 'ui-rules' %}">查看全部条款</a>
+    {% else %}<h2>目前没有启用的条款</h2>{% endif %}
+  </div></section>
+  {% endfor %}
+</div>
+{% endblock %}

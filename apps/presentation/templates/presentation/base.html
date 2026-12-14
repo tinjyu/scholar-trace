@@ -19,6 +19,7 @@
     </a>
     <nav class="nav" aria-label="项目">
       <a class="nav-item" href="{% url 'ui-projects' %}"{% if url_name == 'ui-projects' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-folder"/></svg><span>我的项目</span></a>
+      <a class="nav-item" href="{% url 'ui-rules' %}"{% if url_name == 'ui-rules' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-book"/></svg><span>指南条款</span></a>
     </nav>
     {% if project %}
     <nav class="nav" aria-label="当前项目">

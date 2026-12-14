@@ -6,8 +6,30 @@
   <span class="eyebrow">从聊天记录整理 AI 使用</span>
   <h1>导入聊天记录</h1>
   <p class="page-desc">上传聊天工具导出的文件。一份会话里的多轮问答会自动分段，分析后再由你确认实际采用的工作。</p>
-</div><div class="page-actions"><a class="btn btn-secondary" href="#agent-format-guide">获取 Agent 转档指令</a></div></div>
-<section class="card"><div class="card-header"><h2>选择导出文件</h2></div>
+</div></div>
+<details class="card" id="agent-format-guide" open>
+  <summary class="card-header"><h2>让自己的 Agent 生成通用导入文件</h2><span class="aside subtle">点击展开／收起</span></summary>
+  <div class="card-body stack-lg">
+    <p>复制这段指令，连同原始聊天导出文件交给你自己的 Agent；也可以请能读取历史的 Agent 整理当前会话。收到生成的 JSON 文件后，在下方上传并核对预览。</p>
+    <div class="row">
+      <button class="btn btn-primary" type="button" data-copy="#agent-export-prompt"><svg class="icon"><use href="#i-copy"/></svg> 复制转档指令</button>
+      <a class="btn btn-secondary" href="?download=instructions">下载指令 TXT</a>
+      <a class="btn btn-secondary" href="?download=example">下载格式示例 JSON</a>
+    </div>
+    <label class="field"><span class="label">发给 Agent 的指令</span>
+      <textarea class="textarea" id="agent-export-prompt" rows="15" readonly spellcheck="false" style="resize:vertical">{{ agent_export_prompt }}</textarea>
+    </label>
+    <p class="subtle">指令要求保留原文和会话顺序，缺失的信息保持未知；若 Agent 只能读取部分历史，导出说明会显示在预览中。格式示例仅用于说明字段，不是任何平台的真实官方导出。</p>
+    <details><summary>查看目前可识别的常见结构</summary>
+      <p class="subtle" style="margin-top:12px">已有导出文件时可直接上传，核对预览中的消息和角色；预览不完整时，可让自己的 Agent 按上方要求转成通用格式。</p>
+      <div class="table-wrap" style="margin-top:12px"><table class="table"><thead><tr><th>格式</th><th>读取方式</th></tr></thead><tbody>
+        {% for name, description in common_formats %}<tr><td>{{ name }}</td><td>{{ description }}</td></tr>{% endfor %}
+      </tbody></table></div>
+      <p class="subtle" style="margin-top:12px">这些是已识别的结构模式，平台版本变化时请以预览为准。无角色标记的文字也能交给模型分析，但预览中的消息数可能只代表原文片段。</p>
+    </details>
+  </div>
+</details>
+<section class="card" style="margin-top:24px"><div class="card-header"><h2>选择导出文件</h2></div>
 <form method="post" enctype="multipart/form-data" class="card-body stack-lg">{% csrf_token %}
   {% if errors %}<div class="alert alert-danger" role="alert"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
   <label class="field"><span class="label">聊天记录文件</span>
@@ -24,26 +46,4 @@
   <p class="subtle">下一步先预览解析出的会话和问答，选择要分析的部分后才会调用模型。文件内容保存在本机，只有选中分析的会话会发送给你配置的模型服务。</p>
   <div class="row"><button class="btn btn-primary" type="submit">读取并预览</button><a class="btn btn-secondary" href="{% url 'ui-project' project.id %}">返回项目</a></div>
 </form></section>
-<section class="card" style="margin-top:24px"><div class="card-body stack-lg">
-  <div><h2>先直接上传常见格式</h2>
-    <p class="subtle">已有导出文件时可先上传，核对预览中的消息和角色；预览不完整时，可让自己的 Agent 按下方要求转成通用格式。</p></div>
-  <details><summary>查看目前可识别的常见结构</summary>
-    <div class="table-wrap" style="margin-top:12px"><table class="table"><thead><tr><th>格式</th><th>读取方式</th></tr></thead><tbody>
-      {% for name, description in common_formats %}<tr><td>{{ name }}</td><td>{{ description }}</td></tr>{% endfor %}
-    </tbody></table></div>
-    <p class="subtle" style="margin-top:12px">这些是已识别的结构模式，平台版本变化时请以预览为准。无角色标记的文字也能交给模型分析，但预览中的消息数可能只代表原文片段。</p>
-  </details>
-</div></section>
-<section class="card" id="agent-format-guide" style="margin-top:24px"><div class="card-header"><h2>让自己的 Agent 生成通用导入文件</h2></div><div class="card-body stack-lg">
-  <p>复制这段指令，连同原始聊天导出文件交给你自己的 Agent；也可以请能读取历史的 Agent 整理当前会话。收到生成的 JSON 文件后，回到上方上传并核对预览。</p>
-  <div class="row">
-    <button class="btn btn-primary" type="button" data-copy="#agent-export-prompt"><svg class="icon"><use href="#i-copy"/></svg> 复制转档指令</button>
-    <a class="btn btn-secondary" href="?download=instructions">下载指令 TXT</a>
-    <a class="btn btn-secondary" href="?download=example">下载格式示例 JSON</a>
-  </div>
-  <label class="field"><span class="label">发给 Agent 的指令</span>
-    <textarea class="textarea" id="agent-export-prompt" rows="15" readonly spellcheck="false" style="resize:vertical">{{ agent_export_prompt }}</textarea>
-  </label>
-  <p class="subtle">指令要求保留原文和会话顺序，缺失的信息保持未知；若 Agent 只能读取部分历史，导出说明会显示在预览中。格式示例仅用于说明字段，不是任何平台的真实官方导出。</p>
-</div></section>
 {% endblock %}
