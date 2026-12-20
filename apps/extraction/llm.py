@@ -12,8 +12,10 @@ rollouts. Configuration is read only from environment variables:
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
+from urllib.parse import urlsplit
 
 from apps.contracts import AnalysisResult
 
@@ -28,6 +30,41 @@ class LLMNotConfigured(RuntimeError):
 
 class LLMCallFailed(RuntimeError):
     pass
+
+
+class LLMConfigurationError(LLMCallFailed):
+    """The provider rejected credentials or the selected model."""
+
+
+def _provider_error(exc: Exception, config: LLMConfig) -> LLMCallFailed:
+    # SDK messages can contain request data and fragments of credentials.
+    status = getattr(exc, "status_code", None)
+    body = getattr(exc, "body", None)
+    details = body if isinstance(body, dict) else {}
+    code = str(getattr(exc, "code", None) or details.get("code") or details.get("type") or "").lower()
+    if status == 401 or (
+        status in (400, 403) and code in ("invalid_api_key", "authentication_error")
+    ):
+        return LLMConfigurationError(
+            f"模型服务认证失败（HTTP {status}），请检查 SCHOLAR_TRACE_LLM_API_KEY 是否有效，"
+            "以及 SCHOLAR_TRACE_LLM_BASE_URL 是否对应同一服务商。"
+        )
+    if status in (400, 404):
+        message = body if isinstance(body, str) else str(details.get("message", ""))
+        if code in ("model_not_found", "model_not_exist", "invalid_model", "unknown_model") or (
+            code in ("", str(status), "invalid_request_error", "not_found_error")
+            and re.match(r"\s*(?:model not found\b|(?:the )?model(?: .+?)? does not exist\b)", message, re.I)
+        ):
+            hint = (
+                f"模型不存在或当前账号无权使用（HTTP {status}）。请检查 SCHOLAR_TRACE_LLM_MODEL "
+                "是否为 SCHOLAR_TRACE_LLM_BASE_URL 对应服务商提供的可用模型 ID。"
+            )
+            if config.model == "deepseek-chat" and urlsplit(config.base_url).hostname == "api.deepseek.com":
+                hint += "使用 DeepSeek 官方接口时，请将 deepseek-chat 改为 deepseek-flash 并重启服务。"
+            return LLMConfigurationError(hint)
+    if isinstance(status, int):
+        return LLMCallFailed(f"LLM 调用失败（HTTP {status}），请检查服务状态和请求参数。")
+    return LLMCallFailed("LLM 调用失败，请检查网络连接和服务状态。")
 
 
 @dataclass
@@ -73,7 +110,7 @@ class LLMClient:
                 **options,
             )
         except Exception as exc:  # network / API errors from the SDK
-            raise LLMCallFailed(f"LLM 调用失败：{exc}") from exc
+            raise _provider_error(exc, self.config) from None
         return response.choices[0].message.content or ""
 
 

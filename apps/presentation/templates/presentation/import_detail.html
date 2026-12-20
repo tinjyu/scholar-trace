@@ -31,12 +31,23 @@
     </details>
   </div>{% endfor %}
   {% if batch.context %}<p class="subtle">工作背景：{{ batch.context }}</p>{% endif %}
-  <div class="row"><button class="btn btn-primary" type="submit" {% if progress.active %}disabled{% endif %}>{% if progress.active %}正在分析{% elif progress.failed %}分析所选会话／重试失败段{% else %}开始分析所选会话{% endif %}</button>
-    <span class="subtle">已完成的段落会自动跳过；关闭页面后分析仍会继续。</span></div>
+  <div class="row"><button class="btn btn-primary" type="submit" {% if progress.active %}disabled{% endif %}>{% if progress.active %}正在分析{% elif progress.paused or progress.failed %}继续分析／重试失败段{% else %}开始分析所选会话{% endif %}</button>
+    <span class="subtle">已完成和已跳过的段落不会重跑。关闭页面后分析仍会继续。</span></div>
 </form></section>
 
 <section class="card" style="margin-top:24px"><div class="card-body stack" aria-live="polite">
-  <h2>分析进度</h2><p id="import-progress">已完成 {{ progress.done }}／{{ progress.total }} 段 · 失败 {{ progress.failed }} · 候选活动 {{ progress.candidates }} · 待确认 {{ progress.unconfirmed }}</p>
+  <h2>分析进度</h2>
+  <p id="import-progress">共 {{ progress.total }} 段 · 已分析 <span data-count="done">{{ progress.done }}</span>
+    · 已跳过 <span data-count="skipped">{{ progress.skipped }}</span>
+    · 失败 <span data-count="failed">{{ progress.failed }}</span>
+    · 已暂停 <span data-count="paused">{{ progress.paused }}</span>
+    · 候选活动 <span data-count="candidates">{{ progress.candidates }}</span>
+    · 待确认 <span data-count="unconfirmed">{{ progress.unconfirmed }}</span></p>
+  {% if progress.active or progress.paused %}
+  <div id="import-paused" class="alert alert-warning" {% if not progress.paused %}hidden{% endif %}>
+    部分段落因模型配置错误暂停。请核对模型名称、服务地址和密钥。更新配置并重启服务后，选择会话并点击「继续分析／重试失败段」。无需重新上传。
+  </div>
+  {% endif %}
   {% if progress.active %}<p class="subtle">正在后台处理。结果会保存到本机，分析完成后本页自动更新。</p>{% endif %}
   <p class="subtle">已保存 {{ progress.confirmed }} 项，已忽略 {{ progress.ignored }} 项。保存采用情况后，核查清单仍需你亲自完成。</p>
 </div></section>
@@ -47,7 +58,9 @@
     <div class="card-header"><h3>{{ row.chunk.conversation.title }} · 第 {{ row.chunk.position|add:1 }} 段</h3><span class="badge">{{ row.chunk.get_status_display }}</span></div>
     <div class="card-body stack">
       {% if row.chunk.error %}<div class="alert alert-danger">{{ row.chunk.error }}</div>{% endif %}
-      {% if row.chunk.status == 'done' and not row.activities %}<p class="subtle">本段未识别到需要记录的学术 AI 工作。</p>{% endif %}
+      {% if row.chunk.status == 'skipped' %}<p class="subtle">本段没有 AI 回答，无需分析，未调用模型。</p>
+      {% elif row.chunk.status == 'paused' %}<p class="subtle">本轮尚未分析此段。修正配置后可继续分析。</p>
+      {% elif row.chunk.status == 'done' and not row.activities %}<p class="subtle">本段未识别到需要记录的学术 AI 工作。</p>{% endif %}
       {% for item in row.activities %}<div class="import-candidate">
         <label class="row"><input type="checkbox" name="activity_ids" value="{{ item.activity.id }}" {% if item.saved or item.ignored %}disabled{% endif %}>
           <strong>{{ item.activity.work_summary }}</strong><span class="badge">{{ item.type_label }}</span>
@@ -65,7 +78,7 @@
       </div>{% endfor %}
       {% if row.activities %}<a href="{% url 'ui-draft' row.chunk.operation_id %}">详细更正分类、条款及核查项</a>{% endif %}
       <details><summary>查看本段原始消息</summary>{% for m in row.chunk.messages %}<p class="subtle" style="margin-top:12px">{{ m.id }} · {{ m.role }}</p><pre class="import-message">{{ m.content }}</pre>{% endfor %}</details>
-      {% if row.chunk.analysis_model %}<p class="subtle">本段分析模型：{{ row.chunk.analysis_model }}（原聊天模型另行保留）</p>{% endif %}
+      {% if row.chunk.status == 'done' and row.chunk.analysis_model %}<p class="subtle">本段分析模型：{{ row.chunk.analysis_model }}（原聊天模型另行保留）</p>{% endif %}
     </div>
   </section>{% endfor %}
   {% if progress.candidates %}<div class="import-controls row"><button class="btn btn-primary" type="submit" name="action" value="confirm">保存选中活动为使用记录</button><button class="btn btn-secondary" type="submit" name="action" value="ignore">忽略选中活动</button><span class="subtle">未选择的活动保持待确认。</span></div>{% endif %}
@@ -88,7 +101,10 @@ document.getElementById('select-import-page').addEventListener('change', functio
       const response = await fetch(url, { headers: {'Accept': 'application/json'} });
       if (!response.ok) throw new Error('status unavailable');
       const state = await response.json();
-      document.getElementById('import-progress').textContent = `已完成 ${state.done}／${state.total} 段 · 失败 ${state.failed} · 候选活动 ${state.candidates} · 待确认 ${state.unconfirmed}`;
+      document.querySelectorAll('#import-progress [data-count]').forEach(el => {
+        el.textContent = state[el.dataset.count];
+      });
+      document.getElementById('import-paused').hidden = !state.paused;
       if ((!state.active || state.done > initialDone) && !edited) { location.reload(); return; }
       if (!state.active && edited) {
         const link = document.createElement('a'); link.href = location.href; link.textContent = '分析已结束，完成当前选择后刷新查看全部结果';

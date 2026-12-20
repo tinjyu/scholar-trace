@@ -19,13 +19,13 @@
 
   "secrets": {
     "SCHOLAR_TRACE_LLM_BASE_URL": {
-      "description": "OpenAI-compatible API base URL, e.g. https://api.deepseek.com/v1 (optional; without the three LLM secrets everything except model analysis still works)"
+      "description": "OpenAI-compatible API base URL, e.g. https://api.deepseek.com (optional; without the three LLM secrets everything except model analysis still works)"
     },
     "SCHOLAR_TRACE_LLM_API_KEY": {
       "description": "API key for that endpoint"
     },
     "SCHOLAR_TRACE_LLM_MODEL": {
-      "description": "Model name, e.g. deepseek-chat"
+      "description": "Model name, e.g. deepseek-flash"
     }
   },
 

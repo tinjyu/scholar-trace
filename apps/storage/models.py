@@ -246,6 +246,8 @@ class ImportChunk(TimestampedModel):
         QUEUED = "queued", "排队中"
         RUNNING = "running", "分析中"
         DONE = "done", "分析完成"
+        SKIPPED = "skipped", "已跳过"
+        PAUSED = "paused", "已暂停"
         FAILED = "failed", "分析失败"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

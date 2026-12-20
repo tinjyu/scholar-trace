@@ -126,17 +126,17 @@ docker run -d --name scholar-trace-pg -p 127.0.0.1:5432:5432 \
 
 ## 模型配置
 
-網頁上的「分析 AI 請求」和真實模型評測需要一個 OpenAI 相容的模型。**預設沒有配置任何模型或金鑰**。
+網頁上的「分析 AI 請求」、匯入聊天記錄後的分析和真實模型評測需要一個 OpenAI 相容的模型。**預設沒有配置任何模型或金鑰**。
 
 | 變數 | 含義 | 必填 | 預設 |
 | --- | --- | --- | --- |
-| `SCHOLAR_TRACE_LLM_BASE_URL` | OpenAI 相容 API 位址（到 `/v1`） | 使用模型時必填 | 無 |
+| `SCHOLAR_TRACE_LLM_BASE_URL` | 服務商提供的 OpenAI 相容 API 基礎位址 | 使用模型時必填 | 無 |
 | `SCHOLAR_TRACE_LLM_API_KEY` | API 金鑰 | 使用模型時必填 | 無 |
 | `SCHOLAR_TRACE_LLM_MODEL` | 模型名稱 | 使用模型時必填 | 無 |
 | `SCHOLAR_TRACE_LLM_TIMEOUT` | 單次請求逾時秒數 | 否 | `120` |
 | `SCHOLAR_TRACE_RULES_DIR` | 指南規則目錄 | 否 | `rules/` |
 
-**不配置也能用**：項目管理、手動補記、核查、導出、你的 Agent 經 adapter 提交分析，以及 `--mock` 評測。只有分析頁和真實模型評測會提示缺少配置。
+**不配置也能用**的功能包括項目管理、手動補記、核查、導出、你的 Agent 經 adapter 提交分析，以及 `--mock` 評測。
 
 **放在哪裡**：
 
@@ -149,9 +149,9 @@ docker run -d --name scholar-trace-pg -p 127.0.0.1:5432:5432 \
 
 ```bash
 # DeepSeek
-SCHOLAR_TRACE_LLM_BASE_URL=https://api.deepseek.com/v1
+SCHOLAR_TRACE_LLM_BASE_URL=https://api.deepseek.com
 SCHOLAR_TRACE_LLM_API_KEY=<your-api-key>
-SCHOLAR_TRACE_LLM_MODEL=deepseek-chat
+SCHOLAR_TRACE_LLM_MODEL=deepseek-flash
 
 # OpenAI（GPT-6.2 Sol）
 SCHOLAR_TRACE_LLM_BASE_URL=https://api.openai.com/v1
@@ -192,7 +192,7 @@ SCHOLAR_TRACE_LLM_MODEL=<served-model-name>
 項目頁或左側導航的「導入聊天記錄」可上傳一份聊天匯出檔。一個會話內可以有多輪問答；系統會保留原文並自動分段，毋須逐輪複製貼上。
 
 1. 上傳 TXT、Markdown、HTML、JSON、JSONL 或 ZIP，先預覽會話、說話人和原始問答。這一步不呼叫模型。
-2. 選擇要分析的會話，再按「開始分析所選會話」。系統在背景處理，完成的段落不會重跑，失敗的段落可以重試。
+2. 選擇要分析的會話，再按「開始分析所選會話」。系統在背景處理。沒有 AI 回答且所有說話人都已標明的段落會顯示「已跳過」，不呼叫模型。模型確實分析過但未找到學術工作的段落仍顯示「分析完成」。
 3. 結果按會話和分析段分組。勾選實際採用的工作、填寫採用範圍，批次保存；不用的候選可以批次忽略。未選擇的活動保持待確認。
 4. 保存後沿用原有的逐項核查和 Markdown／JSON 匯出。正式記錄保留來源會話與消息編號，可點回原始問答。
 
@@ -201,6 +201,8 @@ SCHOLAR_TRACE_LLM_MODEL=<served-model-name>
 匯入頁另有「讓自己的 Agent 生成通用導入文件」：可以一鍵複製轉檔指令、下載指令 TXT 或通用 JSON 格式示例，再交給能讀取原始紀錄的 Agent 轉檔。通用格式為 `title`、`source`、`model`、`export_notes` 和 `messages`；消息使用 `id`、`role`、`content`、`timestamp`。指令要求保留可見對話原文與順序，缺失內容不可補寫，未知時間不可用轉檔時間冒充。多個會話可放在 `conversations` 陣列中；`export_notes` 中的缺失或分支說明會保留到預覽頁。範例只說明輸入格式，不代表任何平台的官方原生匯出。
 
 原聊天模型和本次分析模型分開保存；原始時間缺失時，記錄會註明時間未知並暫用匯入時間。沒有實際 AI 回答的請求、非學術閒聊可以不產生候選。AI 分析不等於已採用或已完成人工核查。
+
+**模型設定錯誤時如何繼續**：若服務回報找不到模型或金鑰無效，當前段落會顯示失敗，同一次匯入中尚在排隊的段落會暫停。請核對分析服務的位址、模型名稱與金鑰。使用 [DeepSeek 官方 API](https://api-docs.deepseek.com/zh-cn/) 時，請將舊設定 `deepseek-chat` 改為 `deepseek-flash`，其他服務以各自提供的模型名稱為準。更新環境設定並重啟服務後，在原頁面選擇會話，按「繼續分析／重試失敗段」。已完成及已跳過的段落不會重跑，毋須重新上傳。若只有單段內容出錯，其餘段落會繼續分析。
 
 匯入原文、分析進度及候選保存於 PostgreSQL，服務重啟後仍可查看；相同內容與背景的重複匯入會打開原有結果。分析進程由 Django management command 啟動，不依賴額外的佇列服務；超過 15 分鐘未完成的段落會標為中斷，可再次開始分析。需要手動繼續已排隊的工作時可執行：
 

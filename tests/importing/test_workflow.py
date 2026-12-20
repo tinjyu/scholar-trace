@@ -8,7 +8,7 @@ from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 
 from apps.contracts import Confirmation
-from apps.extraction import service as extraction
+from apps.extraction import llm, service as extraction
 from apps.importing import service
 from apps.presentation import common
 from apps.storage.models import ChatImport, ImportChunk, Project, UsageRecord
@@ -94,8 +94,75 @@ class ChatImportWorkflowTests(TransactionTestCase):
         service.process_import(self.batch.id, client=client)
         client.complete.assert_not_called()
         chunk.refresh_from_db()
-        self.assertEqual(chunk.status, "done")
+        self.assertEqual(chunk.status, "skipped")
+        self.assertEqual(chunk.analysis_model, "")
         self.assertEqual(chunk.draft_data, {})
+        page = self.client.get(self.url)
+        self.assertContains(page, "已跳过")
+        self.assertContains(page, "未调用模型")
+        self.assertNotContains(page, "本段分析模型")
+        self.assertNotContains(page, "分析完成")
+        self.assertNotContains(page, "本段未识别到")
+        state = self.client.get(self.url + "status").json()
+        self.assertEqual((state["done"], state["skipped"]), (0, 1))
+
+    def test_configuration_error_pauses_queue_and_retry_skips_finished_work(self):
+        # A long conversation starts with a user-only segment, then eight AI replies.
+        first = ImportChunk.objects.get(conversation__batch=self.batch)
+        replies = [ImportChunk(conversation=first.conversation, position=i, messages=first.messages)
+                   for i in range(1, 9)]
+        ImportChunk.objects.bulk_create(replies)
+        first.messages = first.messages[:1]
+        first.save()
+        chunks = first.conversation.chunks.all()
+        chunks.update(status="queued")
+        other, _ = service.create_import(self.project, "other.json", self.content, context="other")
+        outside = ImportChunk.objects.get(conversation__batch=other)
+        outside.status = "queued"
+        outside.save()
+
+        client = mock.Mock(model="unavailable")
+        client.complete.side_effect = llm.LLMConfigurationError("请检查 SCHOLAR_TRACE_LLM_MODEL")
+        service.process_import(self.batch.id, client=client)
+        client.complete.assert_called_once()
+        self.assertEqual(list(chunks.values_list("status", flat=True)), ["skipped", "failed"] + ["paused"] * 7)
+        self.assertFalse(chunks.filter(status="paused").exclude(attempts=0).exists())
+        outside.refresh_from_db()
+        self.assertEqual(outside.status, "queued")
+        state = self.client.get(self.url + "status").json()
+        self.assertFalse(state["active"])
+        self.assertEqual((state["done"], state["skipped"], state["failed"], state["paused"]), (0, 1, 1, 7))
+        page = self.client.get(self.url)
+        self.assertContains(page, "SCHOLAR_TRACE_LLM_MODEL")
+        self.assertContains(page, "继续分析／重试失败段")
+        self.assertContains(page, "无需重新上传")
+
+        with mock.patch.object(llm.LLMConfig, "from_env"), mock.patch.object(service.subprocess, "Popen") as spawn:
+            self.client.post(self.url, {"action": "start", "conversation_ids": [str(first.conversation_id)]})
+            spawn.assert_called_once()
+        fixed = mock.Mock(model="deepseek-flash")
+        fixed.complete.return_value = '{"activities": []}'
+        service.process_import(self.batch.id, client=fixed)
+        self.assertEqual(fixed.complete.call_count, 8)
+        self.assertEqual(chunks.filter(status="done", analysis_model="deepseek-flash", error="").count(), 8)
+        self.assertEqual(chunks.get(position=0).status, "skipped")
+        self.assertEqual(chunks.get(position=1).attempts, 2)
+        self.assertEqual(chunks.get(position=2).attempts, 1)
+
+    def test_stale_configuration_failure_cannot_pause_a_new_run(self):
+        first = ImportChunk.objects.get(conversation__batch=self.batch)
+        second = ImportChunk.objects.create(conversation=first.conversation, position=1, messages=first.messages)
+        first.conversation.chunks.update(status="queued")
+
+        def fail_late(claimed, **kwargs):
+            ImportChunk.objects.filter(pk=claimed.pk).update(started_at=claimed.started_at + timedelta(seconds=1))
+            raise llm.LLMConfigurationError("late error")
+
+        with mock.patch.object(service, "analyse_chunk", side_effect=fail_late):
+            service.process_import(self.batch.id)
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual((first.status, second.status), ("running", "queued"))
 
     def test_hallucinated_sources_fail_and_retry_does_not_touch_completed_chunks(self):
         chunk, client = self.analyse(output(["invented-message"]))
@@ -113,8 +180,10 @@ class ChatImportWorkflowTests(TransactionTestCase):
             spawn.assert_not_called()
 
     def test_nonacademic_chat_can_finish_without_candidates(self):
-        chunk, _ = self.analyse('{"activities": []}')
+        chunk, client = self.analyse('{"activities": []}')
+        client.complete.assert_called_once()
         self.assertEqual(chunk.status, "done", chunk.error)
+        self.assertEqual(chunk.analysis_model, client.model)
         self.assertEqual(chunk.draft_data, {})
         self.assertContains(self.client.get(self.url), "本段未识别到需要记录的学术 AI 工作")
 

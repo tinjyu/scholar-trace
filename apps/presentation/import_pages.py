@@ -33,6 +33,7 @@ def progress(batch):
     ignored = sum(len(c["ignored_activity_ids"]) for c in chunks)
     return {
         "total": len(chunks), "done": counts[ImportChunk.Status.DONE],
+        "skipped": counts[ImportChunk.Status.SKIPPED], "paused": counts[ImportChunk.Status.PAUSED],
         "failed": counts[ImportChunk.Status.FAILED], "pending": counts[ImportChunk.Status.PENDING],
         "running": counts[ImportChunk.Status.RUNNING], "queued": counts[ImportChunk.Status.QUEUED],
         "active": bool(counts[ImportChunk.Status.RUNNING] + counts[ImportChunk.Status.QUEUED]),
